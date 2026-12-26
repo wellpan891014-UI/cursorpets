@@ -1,0 +1,15 @@
+[package]
+name = "cat-render"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+bytemuck.workspace = true
+cat-core.workspace = true
+image.workspace = true
+glam = "0.33"
+pollster.workspace = true
+tiny-skia.workspace = true
+tracing.workspace = true
+wgpu.workspace = true
