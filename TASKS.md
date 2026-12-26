@@ -1,0 +1,31 @@
+# 任务跟踪（2026-12-26）
+
+状态：完成 / 部分完成 / 阻塞 / 待审查 / 未授权
+
+| ID | 任务 | 状态 | 证据或下一步 |
+|---|---|---|---|
+| A1 | 初始化六个管理文件 | 完成 | 本目录六文件 |
+| A2 | 建立可追踪的调研与测试目录 | 完成 | research/、validation/ |
+| B1 | 核验三个指定仓库存在和当前提交 | 完成 | REPOSITORY_EVIDENCE.json |
+| B2 | 自主搜索其他成熟候选 | 完成 | 另调查 Neko、DeskBuddy、iiviie、SixOfFive、Clawd（共 8 个） |
+| B3 | 代码、资产、维护、技术架构、构建与风险筛查 | 部分完成 | OPEN_SOURCE_RESEARCH.md；部分依赖传递许可证及漏洞未全面审计 |
+| C1 | 检查网络及本地工具链 | 完成 | TEST_REPORT.md |
+| C2 | PawCursor 固定提交源码构建与内置自测 | 完成（限定范围） | validation/pawcursor-code-only/；源码17/17哈希吻合、退出0，非原版全资源构建 |
+| C3 | enorsona 本机构建、实测 | 阻塞 | 缺 Rust/Cargo、相关 linker 及依赖可达性未验证；暂无完整供应链审计 |
+| C4 | DeskBuddy 本机构建、实测 | 阻塞 | 缺 .NET 11 SDK、NuGet 可达性未验证；资产/依赖仍需全量审查 |
+| C4a | DeskBuddy 固定版本角色清单静态校验 | 完成（限定范围） | 12/12 JSON结构通过，实际图集边界和应用加载未验证；research/DESKBUDDY_MANIFEST_CHECK.json |
+| C5 | Neko 本机构建、实测 | 阻塞/不优先 | 缺 Go，历史素材授权不清；仅考虑经审核的代码模块 |
+| C6 | 真实桌面鼠标跟随、点击穿透、混合 DPI、真实 CPU/内存、长稳 | 阻塞 | 本次只验证 PawCursor 隐藏窗口内部回归；真实桌面体验、安装测试未验证 |
+| D1 | 六项权重及候选技术预评分 | 完成（静态预判） | research/OPEN_SOURCE_RESEARCH.md；无最终实测总分 |
+| D2 | A/B/C 路线比较和初步推荐 | 完成（建议） | DECISIONS.md；B 优先验证，未定架构 |
+| D3 | 总负责人审查并授权下一阶段 | 待审查 | 暂停，不自动进入开发 |
+| G1 | 检查 GitHub 目标账号、仓库与权限 | 完成 | 账号、Private、读写权限、初始空仓库和 main 已核实 |
+| G2 | 准备 .gitignore、同步规范及安全文件清单 | 完成 | .gitignore、README.md、GITHUB_SYNC.md |
+| G3 | 接入 Private 仓库、首次阶段提交 | 完成（本阶段提交） | 用户已创建并授权；API 初始化 README 后按允许清单提交 P0 成果，分支 main；以远端历史为验收证据，非本地 git push |
+| G4 | 本机 Git 工作副本与远端历史同步 | 阻塞 | 本地 .git 写权限受限；保留远端历史，后续获授权后 clone/fetch 并核验，不强制推送 |
+| P1+ | 正式原型、产品功能、安装商品 | 未授权 | 禁止启动 |
+
+## 待负责人审查的问题
+1. 是否允许补充 P0.1：准备受控 Windows 测试环境，安装核验来源的 Rust/.NET 11 SDK（另考虑 Go）。
+2. 是否优先验证 enorsona 和 DeskBuddy，PawCursor 保持作行为、窗口及性能基准？
+3. 是否认可 B 路线为**候选方向**（不是最终架构）及上述建议性能目标？

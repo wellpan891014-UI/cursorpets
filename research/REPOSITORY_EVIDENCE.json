@@ -1,0 +1,527 @@
+{
+  "as_of": "2026-12-26 (Asia/Shanghai)",
+  "source": "GitHub API connector; current branch pinned commits; stars snapshot",
+  "repositories": [
+    {
+      "repo": "miniongk/PawCursor",
+      "url": "https://github.com/miniongk/PawCursor",
+      "commit": "732d06bd1ab06cae18d788e6256cc876e9ce3dd5",
+      "commit_date_utc": "2026-12-26T09:30:38Z",
+      "tree_sha": "cd0cb4478b68b97eee06a99f67981f45b90e3263",
+      "tree_truncated": false,
+      "tree_entries": 44,
+      "stars": 126,
+      "open_issues_and_prs": 1,
+      "archived": false,
+      "license": "MIT",
+      "default_branch": "main",
+      "pushed_at_utc": "2026-12-26T09:30:41Z",
+      "releases": [
+        {
+          "tag": "v1.5.5",
+          "published_at": "2026-12-26T09:30:45Z",
+          "assets": [
+            "PawCursor-win-x64.zip"
+          ]
+        },
+        {
+          "tag": "v1.5.4",
+          "published_at": "2026-12-26T06:08:18Z",
+          "assets": [
+            "PawCursor-win-x64.zip"
+          ]
+        },
+        {
+          "tag": "v1.5.3",
+          "published_at": "2026-12-26T05:45:23Z",
+          "assets": [
+            "PawCursor-win-x64.zip"
+          ]
+        }
+      ],
+      "open_issue_sample": [
+        {
+          "number": 5,
+          "title": "想做个 macOS 版，愿意收 PR 吗？",
+          "url": "https://github.com/miniongk/PawCursor/issues/5",
+          "pr": false
+        }
+      ],
+      "files_reviewed": [
+        "LICENSE",
+        "README.md",
+        "build.ps1",
+        "src/Desktop.cs",
+        "src/Cat.cs",
+        "src/Movement.cs",
+        "src/Gestures.cs",
+        "src/Kitten.cs",
+        "src/Fur.cs",
+        "src/Surface.cs",
+        "src/MotionChecks.cs"
+      ]
+    },
+    {
+      "repo": "enorsona/cat-cursor",
+      "url": "https://github.com/enorsona/cat-cursor",
+      "commit": "c3e4c6759dcd7420687b3212dd2702836f7bf321",
+      "commit_date_utc": "2026-12-25T18:58:34Z",
+      "tree_sha": "299552304cde99ea107718e89ed895939a010987",
+      "tree_truncated": false,
+      "tree_entries": 58,
+      "stars": 19,
+      "open_issues_and_prs": 1,
+      "archived": false,
+      "license": "MIT",
+      "default_branch": "main",
+      "pushed_at_utc": "2026-12-25T18:58:35Z",
+      "releases": [
+        {
+          "tag": "v0.3.1",
+          "published_at": "2026-12-25T18:59:50Z",
+          "assets": [
+            "cat-cursor-v0.3.1-linux-x86_64.tar.gz",
+            "cat-cursor-v0.3.1-macos-arm64.tar.gz",
+            "cat-cursor-v0.3.1-windows-x86_64.zip",
+            "SHA256SUMS.txt"
+          ]
+        },
+        {
+          "tag": "v0.3.0",
+          "published_at": "2026-12-25T06:03:03Z",
+          "assets": [
+            "cat-cursor-v0.3.0-linux-x86_64.tar.gz",
+            "cat-cursor-v0.3.0-macos-arm64.tar.gz",
+            "cat-cursor-v0.3.0-windows-x86_64.zip",
+            "SHA256SUMS.txt"
+          ]
+        },
+        {
+          "tag": "v0.2.0",
+          "published_at": "2026-12-25T05:27:18Z",
+          "assets": [
+            "cat-cursor-v0.2.0-linux-x86_64.tar.gz",
+            "cat-cursor-v0.2.0-macos-arm64.tar.gz",
+            "cat-cursor-v0.2.0-windows-x86_64.zip",
+            "SHA256SUMS.txt"
+          ]
+        }
+      ],
+      "open_issue_sample": [
+        {
+          "number": 3,
+          "title": "fix(windows): present first frame before showing overlay window",
+          "url": "https://github.com/enorsona/cat-cursor/pull/3",
+          "pr": true
+        }
+      ],
+      "files_reviewed": [
+        "LICENSE",
+        "README.en.md",
+        "Cargo.toml",
+        "crates/cat-app/Cargo.toml",
+        "crates/cat-app/src/platform/mouse.rs",
+        "crates/cat-app/src/platform/win_mac.rs",
+        "crates/cat-app/src/platform/win_mac/layered.rs",
+        "crates/cat-app/src/platform/win_mac/windows_renderer.rs",
+        "crates/cat-core/src/state.rs",
+        "crates/cat-core/src/controller.rs",
+        "crates/cat-core/src/sprite.rs",
+        "crates/cat-render/src/procedural.rs",
+        "config.example.toml"
+      ]
+    },
+    {
+      "repo": "brocketdesign/cat-cursor",
+      "url": "https://github.com/brocketdesign/cat-cursor",
+      "commit": "320436985a25f86e9e4518ab54f4dce4d7f83117",
+      "commit_date_utc": "2026-12-26T07:49:28Z",
+      "tree_sha": "feb960dc78f30524f65471e4961ec6ca1f8f0eca",
+      "tree_truncated": false,
+      "tree_entries": 89,
+      "stars": 507,
+      "open_issues_and_prs": 25,
+      "archived": false,
+      "license": null,
+      "default_branch": "main",
+      "pushed_at_utc": "2026-12-26T07:49:31Z",
+      "releases": [
+        {
+          "tag": "v1.4",
+          "published_at": "2026-12-26T07:44:19Z",
+          "assets": [
+            "cat-cursor-square.mp4",
+            "Cat-Cursor-Windows.zip",
+            "Cat-Cursor.zip"
+          ]
+        },
+        {
+          "tag": "v1.3.1",
+          "published_at": "2026-12-26T05:32:57Z",
+          "assets": [
+            "cat-cursor-square.mp4",
+            "Cat-Cursor-Windows.zip",
+            "Cat-Cursor.zip"
+          ]
+        },
+        {
+          "tag": "v1.3",
+          "published_at": "2026-12-25T07:42:28Z",
+          "assets": [
+            "cat-cursor-square.mp4",
+            "Cat-Cursor-Windows.zip",
+            "Cat-Cursor.zip"
+          ]
+        }
+      ],
+      "open_issue_sample": [
+        {
+          "number": 26,
+          "title": "Mac: a switch for talking when the volume changes",
+          "url": "https://github.com/brocketdesign/cat-cursor/pull/26",
+          "pr": true
+        },
+        {
+          "number": 25,
+          "title": "Mac: choose the colour of the paws, the chest and the collar's bell",
+          "url": "https://github.com/brocketdesign/cat-cursor/pull/25",
+          "pr": true
+        },
+        {
+          "number": 24,
+          "title": "Feature: Optional In-App Updates with Automatic Restart",
+          "url": "https://github.com/brocketdesign/cat-cursor/issues/24",
+          "pr": false
+        },
+        {
+          "number": 23,
+          "title": "Mac: the rainbow circle opens the colour picker again",
+          "url": "https://github.com/brocketdesign/cat-cursor/pull/23",
+          "pr": true
+        },
+        {
+          "number": 22,
+          "title": "Windows 7 SP1 compatibility",
+          "url": "https://github.com/brocketdesign/cat-cursor/pull/22",
+          "pr": true
+        },
+        {
+          "number": 21,
+          "title": "Add settings for cat running speed",
+          "url": "https://github.com/brocketdesign/cat-cursor/issues/21",
+          "pr": false
+        },
+        {
+          "number": 20,
+          "title": "Windows: selecting Emoji can crash with Object is currently in use elsewhere",
+          "url": "https://github.com/brocketdesign/cat-cursor/issues/20",
+          "pr": false
+        },
+        {
+          "number": 19,
+          "title": "Chimera Hsr",
+          "url": "https://github.com/brocketdesign/cat-cursor/issues/19",
+          "pr": false
+        },
+        {
+          "number": 18,
+          "title": "Windows: Severe frame drop when following mouse after triggering animations",
+          "url": "https://github.com/brocketdesign/cat-cursor/issues/18",
+          "pr": false
+        },
+        {
+          "number": 16,
+          "title": "Feature Request: Let Cat Cursor Play with Desktop Migu 🐈‍⬛🎵",
+          "url": "https://github.com/brocketdesign/cat-cursor/issues/16",
+          "pr": false
+        }
+      ],
+      "files_reviewed": [
+        "README.md",
+        "windows/CatCursor.csproj",
+        "windows/Overlay.cs",
+        "windows/Native.cs",
+        "windows/Program.cs",
+        ".github/workflows/windows.yml"
+      ]
+    },
+    {
+      "repo": "crgimenes/neko",
+      "url": "https://github.com/crgimenes/neko",
+      "commit": "e3d790ff53658e162d18b7ad0e91f20a72bc31a0",
+      "commit_date_utc": "2026-12-15T02:32:16Z",
+      "tree_sha": "26d019062f9ecae069bd6604f695e115d2f2c0e8",
+      "tree_truncated": false,
+      "tree_entries": 73,
+      "stars": 667,
+      "open_issues_and_prs": 6,
+      "archived": false,
+      "license": "BSD-2-Clause",
+      "default_branch": "trunk",
+      "pushed_at_utc": "2026-12-15T02:32:17Z",
+      "releases": [
+        {
+          "tag": "v0.1.46",
+          "published_at": "2026-09-25T02:51:12Z",
+          "assets": [
+            "neko-darwin-universal.zip",
+            "neko-linux-amd64.gz",
+            "neko-linux-arm64.gz",
+            "neko-windows-amd64.exe",
+            "neko-windows-arm64.exe"
+          ]
+        },
+        {
+          "tag": "v0.1.45",
+          "published_at": "2026-08-03T07:51:59Z",
+          "assets": [
+            "neko-darwin-universal.zip",
+            "neko-linux-amd64.gz",
+            "neko-linux-arm64.gz",
+            "neko-windows-amd64.exe",
+            "neko-windows-arm64.exe"
+          ]
+        },
+        {
+          "tag": "v0.1.44",
+          "published_at": "2026-07-03T21:53:04Z",
+          "assets": [
+            "neko-darwin-universal.zip",
+            "neko-linux-amd64.gz",
+            "neko-linux-arm64.gz",
+            "neko-windows-386.exe",
+            "neko-windows-amd64.exe",
+            "neko-windows-arm64.exe"
+          ]
+        }
+      ],
+      "open_issue_sample": [
+        {
+          "number": 23,
+          "title": "Add multiple cats",
+          "url": "https://github.com/crgimenes/neko/issues/23",
+          "pr": false
+        },
+        {
+          "number": 16,
+          "title": "Get the original sounds. Ideally a royalty free version",
+          "url": "https://github.com/crgimenes/neko/issues/16",
+          "pr": false
+        },
+        {
+          "number": 14,
+          "title": "Change the mouse cursor to a mouse",
+          "url": "https://github.com/crgimenes/neko/issues/14",
+          "pr": false
+        },
+        {
+          "number": 9,
+          "title": "Windowed mode",
+          "url": "https://github.com/crgimenes/neko/issues/9",
+          "pr": false
+        },
+        {
+          "number": 6,
+          "title": "Add more animations",
+          "url": "https://github.com/crgimenes/neko/issues/6",
+          "pr": false
+        },
+        {
+          "number": 4,
+          "title": "Make the cat interact with window decorations (title bars, borders, icons)",
+          "url": "https://github.com/crgimenes/neko/issues/4",
+          "pr": false
+        }
+      ],
+      "files_reviewed": [
+        "LICENSE",
+        "README.md",
+        "references/README.md",
+        "go.mod",
+        "Makefile",
+        "cmd/neko/main.go",
+        ".github/workflows/go.yml"
+      ]
+    },
+    {
+      "repo": "coldhighsun/DeskBuddy",
+      "url": "https://github.com/coldhighsun/DeskBuddy",
+      "commit": "8a2cc727f447eaad77f852dea63353dec2d57185",
+      "commit_date_utc": "2026-12-15T01:05:07Z",
+      "tree_sha": "dd1edea98c2e20069856159d190de5ad0b6034d5",
+      "tree_truncated": false,
+      "tree_entries": 652,
+      "stars": 3,
+      "open_issues_and_prs": 0,
+      "archived": false,
+      "license": "MIT",
+      "default_branch": "main",
+      "pushed_at_utc": "2026-12-15T01:05:10Z",
+      "releases": [
+        {
+          "tag": "v0.3.0",
+          "published_at": "2026-12-09T06:33:46Z",
+          "assets": [
+            "DeskBuddy-Portable-0.3.0-win-x64-no-runtime.zip",
+            "DeskBuddy-Portable-0.3.0-win-x64-with-runtime.zip",
+            "DeskBuddy-Setup-0.3.0.exe",
+            "SHA256SUMS.txt"
+          ]
+        },
+        {
+          "tag": "v0.2.0",
+          "published_at": "2026-11-22T09:16:28Z",
+          "assets": [
+            "DeskBuddy-Portable-0.2.0-win-x64-no-runtime.zip",
+            "DeskBuddy-Portable-0.2.0-win-x64-with-runtime.zip",
+            "DeskBuddy-Setup-0.2.0.exe",
+            "SHA256SUMS.txt"
+          ]
+        },
+        {
+          "tag": "v0.1.0",
+          "published_at": "2026-10-27T03:25:21Z",
+          "assets": [
+            "DeskBuddy-Setup-0.1.0.exe"
+          ]
+        }
+      ],
+      "open_issue_sample": [],
+      "files_reviewed": [
+        "LICENSE",
+        "README.md",
+        "global.json",
+        "Directory.Packages.props",
+        "src/DeskBuddy.App/DeskBuddy.App.csproj",
+        "pets/cat/manifest.json",
+        "src/DeskBuddy.App/Interop/WindowStyleHelper.cs",
+        "src/DeskBuddy.App/Interop/MonitorHelper.cs",
+        ".github/workflows/ci.yml",
+        "installer/DeskBuddy.iss"
+      ]
+    },
+    {
+      "repo": "iiviie/cursor-pets",
+      "url": "https://github.com/iiviie/cursor-pets",
+      "commit": "2015d8913b858825527052cfba6100dee2a833f6",
+      "commit_date_utc": "2026-07-07T18:52:01Z",
+      "tree_sha": "5bdcab97f502910b6045d154b15c29e282ad0db2",
+      "tree_truncated": false,
+      "tree_entries": 54,
+      "stars": 9,
+      "open_issues_and_prs": 1,
+      "archived": false,
+      "license": null,
+      "default_branch": "main",
+      "pushed_at_utc": "2026-07-07T18:52:07Z",
+      "releases": [
+        {
+          "tag": "v0.1.0",
+          "published_at": "2026-07-07T18:36:03Z",
+          "assets": [
+            "cursor-pet-0.1.0-1.x86_64.rpm",
+            "cursor-pet-0.1.0-1.x86_64.rpm.sig",
+            "cursor-pet_0.1.0_amd64.AppImage",
+            "cursor-pet_0.1.0_amd64.AppImage.sig",
+            "cursor-pet_0.1.0_amd64.deb",
+            "cursor-pet_0.1.0_amd64.deb.sig",
+            "cursor-pet_0.1.0_universal.dmg",
+            "cursor-pet_0.1.0_x64-setup.exe",
+            "cursor-pet_0.1.0_x64-setup.exe.sig",
+            "cursor-pet_0.1.0_x64_en-US.msi",
+            "cursor-pet_0.1.0_x64_en-US.msi.sig",
+            "cursor-pet_universal.app.tar.gz",
+            "cursor-pet_universal.app.tar.gz.sig",
+            "latest.json"
+          ]
+        }
+      ],
+      "open_issue_sample": [
+        {
+          "number": 1,
+          "title": "Would you consider adding a license?",
+          "url": "https://github.com/iiviie/cursor-pets/issues/1",
+          "pr": false
+        }
+      ],
+      "files_reviewed": [
+        "README.md",
+        "src-tauri/Cargo.toml",
+        "src-tauri/src/cursor.rs",
+        "src-tauri/src/lib.rs",
+        "src/pet.js",
+        "docs/example-pet-manifest.json"
+      ]
+    },
+    {
+      "repo": "SixOfFive/DesktopPet",
+      "url": "https://github.com/SixOfFive/DesktopPet",
+      "commit": "4eeb333e1866f52163af1ea2f9c02d499141ddce",
+      "commit_date_utc": "2026-06-15T15:27:52Z",
+      "tree_sha": "6b7f8eb3a5219ccb21f0b8495b8b529c38264fc3",
+      "tree_truncated": false,
+      "tree_entries": 190,
+      "stars": 2,
+      "open_issues_and_prs": 0,
+      "archived": false,
+      "license": null,
+      "default_branch": "main",
+      "pushed_at_utc": "2026-06-15T15:27:57Z",
+      "releases": [
+        {
+          "tag": "v1.2.0",
+          "published_at": "2026-06-15T15:12:56Z",
+          "assets": [
+            "DesktopPet-Setup-1.2.0.exe"
+          ]
+        },
+        {
+          "tag": "v1.1.0",
+          "published_at": "2026-05-14T16:53:47Z",
+          "assets": [
+            "DesktopPet-Setup-1.1.0.exe"
+          ]
+        },
+        {
+          "tag": "v1.0.0",
+          "published_at": "2026-05-14T04:27:50Z",
+          "assets": [
+            "DesktopPet-Setup-1.0.0.exe"
+          ]
+        }
+      ],
+      "open_issue_sample": [],
+      "files_reviewed": [
+        "README.md",
+        "Neko.csproj",
+        "LayeredPetForm.cs",
+        "app.manifest",
+        "kenney_cube-pets_1.0/License.txt",
+        "kenney_animated-characters-retro/License.txt"
+      ]
+    },
+    {
+      "repo": "ccyrene/clawd",
+      "url": "https://github.com/ccyrene/clawd",
+      "commit": "fea00f0126d2aded71ec8916966c51a5cd3c22bf",
+      "commit_date_utc": "2026-04-29T08:17:39Z",
+      "tree_sha": "e69fbb61a936df881a9f0d695163ab910ca764d9",
+      "tree_truncated": false,
+      "tree_entries": 285,
+      "stars": 5,
+      "open_issues_and_prs": 0,
+      "archived": false,
+      "license": null,
+      "default_branch": "main",
+      "pushed_at_utc": "2026-04-29T08:17:53Z",
+      "releases": null,
+      "open_issue_sample": null,
+      "files_reviewed": [
+        "README.md",
+        "src-tauri/Cargo.toml",
+        "src-tauri/src/file_eater.rs",
+        "src-tauri/src/http_api.rs"
+      ]
+    }
+  ]
+}

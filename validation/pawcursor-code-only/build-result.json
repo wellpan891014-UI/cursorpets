@@ -1,0 +1,9 @@
+{
+  "CompilerExitCode": 0,
+  "Executable": "bin/PawCursor-TestOnly.exe",
+  "SHA256": "E2FC20D140D3E84AE8CAB34128BFE921B022C9A193BB4F3E1CC8DE5D1E4BD064",
+  "SourceCommit": "732d06bd1ab06cae18d788e6256cc876e9ce3dd5",
+  "SourceManifestMatches": 18,
+  "SourceManifestTotal": 18,
+  "Variant": "source-only, generated silent PCM WAV, upstream icon omitted"
+}

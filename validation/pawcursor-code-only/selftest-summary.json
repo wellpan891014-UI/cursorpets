@@ -1,0 +1,10 @@
+{
+  "ExitCode": 0,
+  "TimedOut": false,
+  "ElapsedSeconds": 14.7,
+  "Samples": 28,
+  "LogicalProcessors": 6,
+  "PeakSampleWorkingSetMiB": 51.145,
+  "PeakSamplePrivateMiB": 46.543,
+  "LastSampleCPUSeconds": 3.3906
+}
