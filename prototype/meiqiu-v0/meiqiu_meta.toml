@@ -1,0 +1,102 @@
+sheet_width = 1024
+sheet_height = 2304
+frame_width = 128
+frame_height = 128
+
+[animations.move_e]
+row = 0
+frames = 8
+fps = 12.0
+looping = true
+[animations.move_se]
+row = 1
+frames = 8
+fps = 12.0
+looping = true
+[animations.move_s]
+row = 2
+frames = 8
+fps = 12.0
+looping = true
+[animations.move_sw]
+row = 3
+frames = 8
+fps = 12.0
+looping = true
+[animations.move_w]
+row = 4
+frames = 8
+fps = 12.0
+looping = true
+[animations.move_nw]
+row = 5
+frames = 8
+fps = 12.0
+looping = true
+[animations.move_n]
+row = 6
+frames = 8
+fps = 12.0
+looping = true
+[animations.move_ne]
+row = 7
+frames = 8
+fps = 12.0
+looping = true
+[animations.idle]
+row = 8
+frames = 8
+fps = 6.0
+looping = true
+[animations.rest]
+row = 9
+frames = 8
+fps = 3.0
+looping = true
+[animations.click_left]
+row = 10
+frames = 8
+fps = 20.0
+looping = false
+[animations.click_right]
+row = 11
+frames = 8
+fps = 18.0
+looping = false
+[animations.click_middle]
+row = 12
+frames = 8
+fps = 18.0
+looping = false
+[animations.scroll_up]
+row = 13
+col_start = 0
+frames = 4
+fps = 12.0
+looping = true
+[animations.scroll_down]
+row = 13
+col_start = 4
+frames = 4
+fps = 12.0
+looping = true
+[animations.shake]
+row = 14
+frames = 8
+fps = 16.0
+looping = true
+[animations.stretch]
+row = 15
+frames = 8
+fps = 8.0
+looping = false
+[animations.loading]
+row = 16
+frames = 8
+fps = 10.0
+looping = true
+[animations.meow]
+row = 17
+frames = 8
+fps = 10.0
+looping = false
