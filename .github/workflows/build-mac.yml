@@ -1,0 +1,33 @@
+name: build-mac
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - name: Build universal
+        working-directory: app
+        run: |
+          cargo build --release -p cat-app --target aarch64-apple-darwin
+          cargo build --release -p cat-app --target x86_64-apple-darwin
+          mkdir -p ../CursorPetsMac.app/Contents/MacOS
+          lipo -create target/aarch64-apple-darwin/release/CursorPets target/x86_64-apple-darwin/release/CursorPets -output ../CursorPetsMac.app/Contents/MacOS/CursorPets
+          cat > ../CursorPetsMac.app/Contents/Info.plist <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+          <key>CFBundleName</key><string>CursorPets</string>
+          <key>CFBundleExecutable</key><string>CursorPets</string>
+          <key>CFBundleIdentifier</key><string>com.cursorpets.app</string>
+          <key>CFBundleVersion</key><string>1.0</string>
+          <key>LSUIElement</key><true/>
+          </dict></plist>
+          PLIST
+          ditto -c -k --keepParent ../CursorPetsMac.app ../CursorPets-Mac.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CursorPets-Mac
+          path: CursorPets-Mac.zip
