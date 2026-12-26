@@ -68,3 +68,8 @@
 6. 每项保留截图/录像（不包含私人数据）、日志、测试机信息、固定提交及结论。未完成明确未验证；总负责人审批选型后才可进入开发。
 
 **本阶段停止点**：仅一项候选本地源码构建并成功通过内部回归，另一个候选静态配置核验；未达到2–3个候选真实桌面体验测试要求。P0.1仍阻塞，等待总负责人审查，不自动进入开发。
+
+## 5. Muse 交付独立复核（2026-12-26）
+- 固定审查 `4311cdda19afcbb674dbe0d813d6ac3e1ce5aedd`：GitHub 文件树 72 个文件；app/ 48 文件；与上游固定树比对 22 文件同哈希、23 修改、3 新增。5 个 include_bytes! 必需 WAV 缺失，GitHub Actions runs API 返回 0，未见 workflow。
+- 本机 Get-Command rustc,cargo,git,gh,cl.exe,link.exe 仅返回 git/gh；rustc/cargo --version 未能执行；本地无 app/ 或 .git。未编译、启动或运行第三方软件。
+- 仅源码审查，喂食提前退出、配置同步、声音与多屏等缺陷详见 [审查报告](research/MUSE_REVIEW_2026-12-26.md)；所有实际运行指标、窗口和 AMD 回归仍未验证。此记录不承接 PawCursor 隐藏回归数据作为 CursorPets 实测。

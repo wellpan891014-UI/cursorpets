@@ -20,3 +20,7 @@
 - 用户已创建并授权 `wellpan891014-UI/cursorpets`，核实 Private、可读写、空仓库；创建 main 的 README 初始化提交 `0b47237f1cd38e981a99cad33bcc7402c2079c1c`。
 - 本阶段提交收录18个允许清单文件（含首条 README，其他17个在同一后继提交），排除第三方验证源码、EXE、音频和原始日志。使用 GitHub API，而非本机 git push；提交标识以远端 main 的实际历史为准。
 - 本地 .git 保持未初始化。仍停留 P0，等待技术方案审查，不启动产品开发。
+
+## 2026-12-26 — Muse 交付独立源码审查
+- 审查 main 固定提交 `4311cdda19afcbb674dbe0d813d6ac3e1ce5aedd` 和上游 blob SHA；重核音效公开许可来源、代码状态和构建阻塞，记录 R01–R12 缺陷与验收门槛。
+- 新增 [审查报告](research/MUSE_REVIEW_2026-12-26.md)，追加任务/测试/决策记录；未修改 Muse app/ 源码，无构建/发布/正式架构审批。
