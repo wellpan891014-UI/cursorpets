@@ -139,7 +139,7 @@ impl Surface {
         }
         // 煤球: rounder, chubbier body than the stock black cat.
         if coat == CatCoat::Black {
-            girth *= 1.16;
+            girth *= 1.3;
         }
         let rump = (14.8 + 4.2 * b.upright) * girth;
         let chest = (14.6 + 1.8 * b.upright) * girth;
@@ -435,7 +435,11 @@ impl<'a> Fur<'a> {
         let white = vec3(250., 249., 245.);
         let points = vec3(74., 52., 40.);
         match self.coat {
-            CatCoat::Black | CatCoat::White => self.base,
+            CatCoat::Black => match pixel.part {
+                Part::Leg(_) if pixel.along > 0.92 => white,
+                _ => self.base,
+            },
+            CatCoat::White => self.base,
             CatCoat::MaineCoon => {
                 self.silver_tabby(self.longhair.as_ref().unwrap(), pixel, pos, local, body)
             }

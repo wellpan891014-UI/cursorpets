@@ -21,7 +21,7 @@ pub const GROUND_Y: f32 = 164.0;
 const PIXELS: f32 = 2. * MODEL_SCALE;
 const CENTER: Vec2 = vec2(RIG_TEX_SIZE as f32 * 0.5, GROUND_Y * 2.);
 const ELEV_COS: f32 = 0.927_183_9;
-const SKULL: Vec3 = vec3(27.5, 21., 22.5); // 煤球: rounder head
+const SKULL: Vec3 = vec3(30., 22., 23.5); // 煤球: big round head
 
 fn project(world: Vec3) -> Vec3 {
     vec3(
@@ -192,6 +192,8 @@ impl Skeleton {
         let h = p.head;
         let head_scale = if coat == CatCoat::MaineCoon {
             0.92
+        } else if coat == CatCoat::Black {
+            0.98
         } else {
             0.8
         };
@@ -285,7 +287,7 @@ fn tail_radius(i: usize, coat: CatCoat) -> f32 {
         // The plume widens beyond the base and tapers towards a dark tip.
         5.2 + 5.4 * (t * std::f32::consts::PI).sin() - 1.95 * t * t
     } else {
-        4.5 - 2.8 * t.powf(0.9)
+        if coat == CatCoat::Black { 6.2 - 3.4 * t.powf(0.9) } else { 4.5 - 2.8 * t.powf(0.9) }
     }
 }
 

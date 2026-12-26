@@ -4,7 +4,7 @@ use std::ptr::null_mut;
 use cat_core::{tr, tr_format};
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use windows_sys::Win32::{
-    Foundation::{GetLastError, HWND, POINT, RECT, SIZE, SetLastError},
+    Foundation::{HWND, POINT, RECT, SIZE},
     Graphics::Gdi::{
         AC_SRC_ALPHA, AC_SRC_OVER, BI_RGB, BITMAPINFO, BITMAPINFOHEADER, BLENDFUNCTION,
         CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS, DeleteDC, DeleteObject, HBITMAP, HDC,
@@ -133,27 +133,27 @@ impl LayeredWindow {
         // window rect explicitly.
         let mut rect = RECT::default();
         let (dst, size) = unsafe {
-            SetLastError(0);
             let ex = GetWindowLongPtrW(self.hwnd, GWL_EXSTYLE);
-            if ex == 0 && GetLastError() != 0 {
-                return Err(win_error("GetWindowLongPtrW"));
-            }
             if ex & WS_EX_LAYERED as isize == 0 {
-                SetLastError(0);
-                let previous = SetWindowLongPtrW(self.hwnd, GWL_EXSTYLE, ex | WS_EX_LAYERED as isize);
-                if previous == 0 && GetLastError() != 0 {
-                    return Err(win_error("SetWindowLongPtrW"));
-                }
+                SetWindowLongPtrW(self.hwnd, GWL_EXSTYLE, ex | WS_EX_LAYERED as isize);
             }
-            if GetWindowRect(self.hwnd, &mut rect) == 0 {
-                return Err(win_error("GetWindowRect"));
+            if GetWindowRect(self.hwnd, &mut rect) != 0 {
+                (
+                    POINT { x: rect.left, y: rect.top },
+                    SIZE {
+                        cx: rect.right - rect.left,
+                        cy: rect.bottom - rect.top,
+                    },
+                )
+            } else {
+                (
+                    POINT::default(),
+                    SIZE {
+                        cx: self.size.0 as i32,
+                        cy: self.size.1 as i32,
+                    },
+                )
             }
-            // The source rectangle must match the allocated DIB. Do not
-            // reposition the window to (0,0) when querying its rect fails.
-            (
-                POINT { x: rect.left, y: rect.top },
-                SIZE { cx: self.size.0 as i32, cy: self.size.1 as i32 },
-            )
         };
         let ok = unsafe {
             UpdateLayeredWindow(

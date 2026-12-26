@@ -338,8 +338,8 @@ fn face(brush: &mut Brush, layer: &Surface, b: &Skeleton, p: &Pose, coat: CatCoa
             Decal::new(
                 b,
                 layer,
-                sign * 0.485 + e.look_x * 0.09,
-                0.12 + e.look_y * 0.09,
+                sign * 0.485 + e.look_x * if coat == CatCoat::Black { 0.17 } else { 0.09 },
+                0.12 + e.look_y * if coat == CatCoat::Black { 0.17 } else { 0.09 },
             )
         };
         if mark.facing < 0.07 {
@@ -347,7 +347,7 @@ fn face(brush: &mut Brush, layer: &Surface, b: &Skeleton, p: &Pose, coat: CatCoa
         }
         brush.alpha = smooth((mark.facing - 0.07) / 0.19);
         let eye = match coat {
-            CatCoat::Black => AMBER,
+            CatCoat::Black => [190, 242, 30],
             CatCoat::Orange => [255, 243, 214],
             CatCoat::Tuxedo => [154, 226, 98],
             CatCoat::Calico => [232, 168, 48],
@@ -373,12 +373,15 @@ fn face(brush: &mut Brush, layer: &Surface, b: &Skeleton, p: &Pose, coat: CatCoa
         }
         let happy = e.happy.clamp(0., 1.);
         let open = e.open.clamp(0., 1.2);
+        let dilate = if coat == CatCoat::Black {
+            0.82 + (e.look_x * e.look_x + e.look_y * e.look_y).sqrt() * 0.55
+        } else { 1.0 };
         let eye_ring = ring::<32>(|t| {
             let v = circle(t);
             let arch = v.y.abs() * 5.6;
             let closed = 1.3 - arch * 0.52;
             let y = closed * (1. - open.min(1.)) + 5.6 * v.y * open;
-            vec2(v.x * 5.6, y * (1. - happy) + (arch * 0.64 - 2.) * happy)
+            vec2(v.x * 5.6, y * (1. - happy) + (arch * 0.64 - 2.) * happy) * dilate
         });
         let squinting = happy > 0.5 || open < 0.4;
         if coat != CatCoat::Black && !squinting {
@@ -394,6 +397,23 @@ fn face(brush: &mut Brush, layer: &Surface, b: &Skeleton, p: &Pose, coat: CatCoa
     }
     if maine {
         maine_muzzle(brush, layer, b, p.mouth);
+    }
+    if coat == CatCoat::Black {
+        for sign in [-1., 1.] {
+            let pad = Decal::new(b, layer, sign * 0.42, -0.42);
+            brush.alpha = smooth((pad.facing - 0.04) / 0.26);
+            if brush.alpha < 0.01 { continue; }
+            for (band, length) in [(-1., 16.), (0., 19.), (1., 17.)] {
+                whisker(brush, &pad, sign, band, length);
+            }
+        }
+        if p.mouth < 0.08 {
+            let m = Decal::new(b, layer, 0., -0.3);
+            brush.alpha = smooth((m.facing - 0.06) / 0.18);
+            for side in [-1., 1.] {
+                m.trace(brush, [vec2(0., 1.6), vec2(2.2 * side, -0.6)], [220; 3], 0.55, false);
+            }
+        }
     }
     if p.mouth > 0.03 {
         let m = Decal::new(b, layer, 0., if maine { -0.585 } else { -0.3 });
@@ -566,7 +586,9 @@ pub(super) fn draw(pm: &mut Pixmap, layer: &Surface, b: &Skeleton, p: &Pose, coa
     }
     if fx.fish > 0.01 {
         // Little dried fish in front of the mouth, bobbing as it is eaten.
-        let at = head + vec2(0., 58.) * PIXELS;
+        let land = (fx.phase * 2.).min(1.);
+        let drop = (1. - land).powi(2) * 34. - (land * TAU * 0.5).sin() * 3. * (1. - land);
+        let at = head + vec2(0., 58. - drop) * PIXELS;
         let w = 13. * PIXELS * (0.35 + 0.65 * fx.fish);
         let h = 6. * PIXELS;
         let body = ring::<24>(|t| at + circle(t) * vec2(w, h));
@@ -604,10 +626,11 @@ pub(super) fn draw(pm: &mut Pixmap, layer: &Surface, b: &Skeleton, p: &Pose, coa
             let side = if i == 1 { -1. } else { 1. };
             let at = head
                 + vec2(
-                    side * (22. + 9. * t + 2.5 * (9. * t + i as f32).sin()),
+                    side * (22. + 9. * t + 3.5 * (6. * t + i as f32 * 2.1).sin()),
                     -14. - 32. * t,
                 ) * PIXELS;
-            let s = (2.6 + 2.2 * smooth(t * 2.)) * PIXELS;
+            let pop = if t < 0.12 { 0.4 + 0.75 * (t / 0.12) } else if t < 0.2 { 1.15 - (t - 0.12) * 1.9 } else { 1. };
+            let s = (2.6 + 2.2 * smooth(t * 2.)) * PIXELS * pop;
             let heart = ring::<32>(|t| {
                 let a = t * TAU;
                 at + vec2(

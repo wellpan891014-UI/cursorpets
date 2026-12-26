@@ -1,0 +1,72 @@
+sheet_width = 1024
+sheet_height = 3840
+frame_width = 256
+frame_height = 256
+[animations.move_e]
+row = 0
+frames = 4
+fps = 10.0
+[animations.move_se]
+row = 1
+frames = 4
+fps = 10.0
+[animations.move_s]
+row = 2
+frames = 4
+fps = 10.0
+[animations.move_sw]
+row = 3
+frames = 4
+fps = 10.0
+[animations.move_w]
+row = 4
+frames = 4
+fps = 10.0
+[animations.move_nw]
+row = 5
+frames = 4
+fps = 10.0
+[animations.move_n]
+row = 6
+frames = 4
+fps = 10.0
+[animations.move_ne]
+row = 7
+frames = 4
+fps = 10.0
+[animations.idle]
+row = 8
+frames = 4
+fps = 3.5
+[animations.rest]
+row = 9
+frames = 4
+fps = 2.0
+[animations.click_left]
+row = 10
+frames = 4
+fps = 16.0
+looping = false
+[animations.click_right]
+row = 11
+frames = 4
+fps = 14.0
+looping = false
+[animations.click_middle]
+row = 12
+frames = 4
+fps = 14.0
+looping = false
+[animations.scroll_up]
+row = 13
+frames = 2
+fps = 10.0
+[animations.scroll_down]
+row = 13
+col_start = 2
+frames = 2
+fps = 10.0
+[animations.shake]
+row = 14
+frames = 4
+fps = 4.0

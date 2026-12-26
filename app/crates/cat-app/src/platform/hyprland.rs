@@ -702,7 +702,6 @@ pub fn run(mut config: AppConfig, mut config_path: Option<PathBuf>) -> Result<()
         world.params.cat_scale,
         config.display.language,
     );
-    tray.set_active_sound(config.sound.enabled, config.sound.volume, config.cat.companion);
     let mut last_tick = Instant::now();
     let mut last_size = (phys_w, phys_h, app.scale_factor);
 
@@ -750,17 +749,9 @@ pub fn run(mut config: AppConfig, mut config_path: Option<PathBuf>) -> Result<()
         }
 
         // 处理托盘菜单事件
-        let commands = tray.poll_commands();
-        let refresh_settings = !commands.is_empty();
-        for cmd in commands {
+        for cmd in tray.poll_commands() {
             match cmd {
                 TrayCommand::ToggleCat => world.show_cat = !world.show_cat,
-                TrayCommand::SetSound(enabled) => config.set_sound(enabled, &mut config_path),
-                TrayCommand::SetVolume(volume) => config.set_volume(volume, &mut config_path),
-                TrayCommand::SetCompanion(companion) => {
-                    config.set_companion(companion, &mut config_path);
-                    world.params.anchor_offset = config.to_physics_params().anchor_offset;
-                }
                 TrayCommand::Preview(input) => world.push_input(input),
                 TrayCommand::SetLanguage(language) => {
                     config.set_language(language, &mut config_path);
@@ -816,9 +807,6 @@ pub fn run(mut config: AppConfig, mut config_path: Option<PathBuf>) -> Result<()
                 }
                 TrayCommand::Quit => app.exit = true,
             }
-        }
-        if refresh_settings {
-            tray.set_active_sound(config.sound.enabled, config.sound.volume, config.cat.companion);
         }
         if app.exit {
             break;

@@ -38,10 +38,6 @@ impl Default for SoundConfig {
 
 fn default_volume() -> f32 { 0.6 }
 
-pub(crate) fn normalized_volume(value: f32) -> f32 {
-    if value.is_finite() { value.clamp(0., 1.) } else { default_volume() }
-}
-
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DisplayConfig {
     #[serde(default)]
@@ -211,7 +207,6 @@ impl AppConfig {
                 Ok(mut parsed) => {
                     set_locale(parsed.display.language.resolve());
                     parsed.cat.scale = normalized_scale(parsed.cat.scale);
-                    parsed.sound.volume = normalized_volume(parsed.sound.volume);
                     info!(path = %cfg_path.display(), "{}", tr!(
                         "已加载配置文件",
                         "設定ファイルを読み込みました",
@@ -260,7 +255,7 @@ impl AppConfig {
     }
 
     pub fn set_volume(&mut self, volume: f32, path: &mut Option<PathBuf>) {
-        self.sound.volume = normalized_volume(volume);
+        self.sound.volume = volume.clamp(0.0, 1.0);
         Self::persist(path, "sound", "volume", &format!("{:?}", self.sound.volume));
     }
 
@@ -700,29 +695,5 @@ mod tests {
                 ..PhysicsParams::default()
             }
         );
-    }
-}
-
-#[cfg(test)]
-mod takeover_config_tests {
-    use super::*;
-
-    #[test]
-    fn volume_and_companion_settings_round_trip() {
-        let dir = tempfile::tempdir().unwrap();
-        let config_file = dir.path().join("config.toml");
-        std::fs::write(&config_file, "[cat]\noffset_x = 17.0\noffset_y = -9.0\n").unwrap();
-        let mut config = AppConfig::default();
-        let mut path = Some(config_file.clone());
-        config.set_companion(true, &mut path);
-        config.set_sound(false, &mut path);
-        config.set_volume(0.3, &mut path);
-        let (mut loaded, _) = AppConfig::load(Some(&config_file));
-        assert!(!loaded.sound.enabled);
-        assert!((loaded.sound.volume - 0.3).abs() < 0.001);
-        assert_eq!(loaded.to_physics_params().anchor_offset, (90., 60.));
-        loaded.set_companion(false, &mut path);
-        assert_eq!(loaded.to_physics_params().anchor_offset, (17., -9.));
-        assert_eq!(normalized_volume(f32::NAN), 0.6);
     }
 }

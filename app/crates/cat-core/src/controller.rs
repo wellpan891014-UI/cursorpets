@@ -243,10 +243,7 @@ impl CatWorld {
             GlobalInput::Feed => {
                 self.reset_idle();
                 self.paws.queue.clear();
-                self.paws.drag_origin = None;
                 self.wheel = Wheel::default();
-                self.shake.reset(self.pointer.pos, self.clock);
-                self.motion.cancel_turn();
                 self.start(CatAction::Feed);
             }
             GlobalInput::Meow | GlobalInput::Loading(true) => {
@@ -326,7 +323,7 @@ impl CatWorld {
             self.wheel = Wheel::default();
             self.start(Stretch);
         }
-        if matches!(self.action, Stretch | Feed) || self.clock < self.cooldown {
+        if self.action == Stretch || self.clock < self.cooldown {
             return;
         }
         if let Some(action) = self.shake.push(pos, self.clock) {
@@ -471,8 +468,8 @@ impl CatWorld {
                 }
             }
             Feed => {
+                self.reset_idle();
                 if self.progress >= 1. {
-                    self.reset_idle();
                     self.start(Idle);
                 }
             }
@@ -558,10 +555,10 @@ impl CatWorld {
         }
         let velocity = self.pointer.velocity(self.clock);
         let scale = self.params.scale();
-        self.motion.frozen = matches!(self.action, Sit | LieDown | Sleep | SpinFall | Feed)
+        self.motion.frozen = matches!(self.action, Sit | LieDown | Sleep | SpinFall)
             || (self.action == WakeUp && !self.fast_wake);
         let center = self.shake.center.filter(|center| {
-            !matches!(self.action, Stretch | SpinFall | Purr360 | Feed)
+            !matches!(self.action, Stretch | SpinFall | Purr360)
                 && !self.action.is_striking()
                 && (*center - self.pointer.pos).floor(scale).len()
                     <= 1.25 * self.shake.amplitude / scale + 40.

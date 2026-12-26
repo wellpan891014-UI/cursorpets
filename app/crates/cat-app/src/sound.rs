@@ -1,5 +1,6 @@
-//! Bounded, persistent Windows effects mixer. Approved asset files are embedded
-//! by build.rs when available; existing procedural effects are test fallbacks.
+//! Original synthesized sound effects (no third-party audio assets).
+//! Windows: PlaySoundW with in-memory WAV. Other platforms: no-op for now.
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Sfx {
     TapLeft,
@@ -86,207 +87,30 @@ fn synth(kind: Sfx, volume: f32) -> Vec<u8> {
     wav(&samples)
 }
 
-
-#[cfg(target_os = "windows")]
-mod mixer {
-    use super::*;
-    use std::sync::{
-        Arc,
-        atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering},
-        mpsc::{self, RecvTimeoutError, SyncSender, TrySendError},
-    };
-    use std::time::{Duration, Instant};
-
-    const MAX_VOICES: usize = 12;
-    const MAX_PENDING: usize = 24;
-    const TICK: Duration = Duration::from_millis(15);
-
-    struct Settings {
-        enabled: AtomicBool,
-        volume: AtomicU32,
-        epoch: AtomicU64,
-    }
-
-    pub(super) struct Mixer {
-        settings: Arc<Settings>,
-        sender: Option<SyncSender<(Sfx, u64)>>,
-        retry_at: Instant,
-    }
-
-    impl Mixer {
-        pub(super) fn new(enabled: bool, volume: f32) -> Self {
-            Self {
-                settings: Arc::new(Settings {
-                    enabled: AtomicBool::new(enabled),
-                    volume: AtomicU32::new(volume.to_bits()),
-                    epoch: AtomicU64::new(0),
-                }),
-                sender: None,
-                retry_at: Instant::now(),
-            }
-        }
-
-        pub(super) fn set_enabled(&self, enabled: bool) {
-            let old = self.settings.enabled.swap(enabled, Ordering::AcqRel);
-            if old != enabled {
-                self.settings.epoch.fetch_add(1, Ordering::AcqRel);
-            }
-        }
-
-        pub(super) fn set_volume(&self, volume: f32) {
-            self.settings.volume.store(volume.to_bits(), Ordering::Release);
-        }
-
-        pub(super) fn play(&mut self, kind: Sfx) {
-            if !self.settings.enabled.load(Ordering::Acquire) {
-                return;
-            }
-            if self.sender.is_none() {
-                if Instant::now() < self.retry_at {
-                    return;
-                }
-                let (tx, rx) = mpsc::sync_channel(MAX_PENDING);
-                let settings = Arc::clone(&self.settings);
-                if std::thread::Builder::new().name("cursorpets-audio".into())
-                    .spawn(move || run_mixer(rx, settings)).is_err()
-                {
-                    self.retry_at = Instant::now() + Duration::from_secs(2);
-                    return;
-                }
-                self.sender = Some(tx);
-            }
-            let epoch = self.settings.epoch.load(Ordering::Acquire);
-            match self.sender.as_ref().unwrap().try_send((kind, epoch)) {
-                Ok(()) | Err(TrySendError::Full(_)) => {}
-                Err(TrySendError::Disconnected(_)) => {
-                    self.sender = None;
-                    self.retry_at = Instant::now() + Duration::from_secs(2);
-                }
-            }
-        }
-    }
-
-    fn asset(kind: Sfx) -> &'static [u8] {
-        match kind {
-            Sfx::Meow => include_bytes!(concat!(env!("OUT_DIR"), "/meow.wav")),
-            Sfx::Purr => include_bytes!(concat!(env!("OUT_DIR"), "/purr.wav")),
-            Sfx::Fall => include_bytes!(concat!(env!("OUT_DIR"), "/fall.wav")),
-            Sfx::TapLeft => include_bytes!(concat!(env!("OUT_DIR"), "/tap_left.wav")),
-            Sfx::TapRight => include_bytes!(concat!(env!("OUT_DIR"), "/tap_right.wav")),
-            Sfx::Roll => &[],
-        }
-    }
-
-    // Testers may place the supplied WAVs in an assets directory beside the
-    // executable. The files stay local until their provenance is approved.
-    fn local_asset(kind: Sfx) -> Option<Arc<[u8]>> {
-        let name = match kind {
-            Sfx::Meow => "meow.wav",
-            Sfx::Purr => "purr.wav",
-            Sfx::Fall => "fall.wav",
-            Sfx::TapLeft => "tap_left.wav",
-            Sfx::TapRight => "tap_right.wav",
-            Sfx::Roll => return None,
-        };
-        let path = std::env::current_exe().ok()?.parent()?.join("assets").join(name);
-        let metadata = std::fs::metadata(&path).ok()?;
-        if !metadata.is_file() || metadata.len() > 4 * 1024 * 1024 { return None; }
-        let bytes = std::fs::read(path).ok()?;
-        if bytes.len() < 44 || &bytes[..4] != b"RIFF" || &bytes[8..12] != b"WAVE" { return None; }
-        Some(Arc::from(bytes))
-    }
-
-    fn run_mixer(rx: mpsc::Receiver<(Sfx, u64)>, settings: Arc<Settings>) {
-        let Ok((_stream, handle)) = rodio::OutputStream::try_default() else {
-            tracing::warn!("Audio output device unavailable; will retry on later input");
-            return;
-        };
-        let kinds = [Sfx::TapLeft, Sfx::TapRight, Sfx::Meow, Sfx::Purr, Sfx::Fall];
-        let sounds: [Arc<[u8]>; 5] = kinds.map(|kind| {
-            if let Some(local) = local_asset(kind) { return local; }
-            let bytes = asset(kind);
-            if bytes.is_empty() {
-                Arc::from(synth(kind, 1.0))
-            } else {
-                Arc::from(bytes)
-            }
-        });
-        let mut sinks: Vec<rodio::Sink> = Vec::with_capacity(MAX_VOICES);
-        let mut epoch = settings.epoch.load(Ordering::Acquire);
-        loop {
-            let message = rx.recv_timeout(TICK);
-            let active_epoch = settings.epoch.load(Ordering::Acquire);
-            let enabled = settings.enabled.load(Ordering::Acquire);
-            let volume = f32::from_bits(settings.volume.load(Ordering::Acquire));
-            if epoch != active_epoch || !enabled {
-                for sink in sinks.drain(..) { sink.stop(); }
-                epoch = active_epoch;
-            }
-            sinks.retain(|sink| !sink.empty());
-            for sink in &sinks { sink.set_volume(volume); }
-            match message {
-                Ok((kind, sent_epoch)) if enabled && sent_epoch == epoch && volume > 0.01 => {
-                    let Some(i) = kinds.iter().position(|&candidate| candidate == kind) else { continue; };
-                    if sinks.len() >= MAX_VOICES {
-                        sinks.remove(0).stop();
-                    }
-                    if let (Ok(source), Ok(sink)) = (
-                        rodio::Decoder::new(std::io::Cursor::new(Arc::clone(&sounds[i]))),
-                        rodio::Sink::try_new(&handle),
-                    ) {
-                        sink.set_volume(volume);
-                        sink.append(source);
-                        sinks.push(sink);
-                    }
-                }
-                Ok(_) | Err(RecvTimeoutError::Timeout) => {}
-                Err(RecvTimeoutError::Disconnected) => break,
-            }
-        }
-    }
-}
-
 pub struct SoundPlayer {
-    enabled: bool,
-    volume: f32,
+    pub enabled: bool,
+    pub volume: f32,
     last: Option<(Sfx, std::time::Instant)>,
-    #[cfg(target_os = "windows")]
-    mixer: mixer::Mixer,
 }
 
 impl SoundPlayer {
     pub fn new(enabled: bool, volume: f32) -> Self {
-        let volume = crate::config::normalized_volume(volume);
         Self {
             enabled,
-            volume,
+            volume: volume.clamp(0.0, 1.0),
             last: None,
-            #[cfg(target_os = "windows")]
-            mixer: mixer::Mixer::new(enabled, volume),
         }
     }
 
-    pub fn set_enabled(&mut self, enabled: bool) {
-        self.enabled = enabled;
-        self.last = None;
-        #[cfg(target_os = "windows")]
-        self.mixer.set_enabled(enabled);
-    }
-
-    pub fn set_volume(&mut self, volume: f32) {
-        self.volume = crate::config::normalized_volume(volume);
-        #[cfg(target_os = "windows")]
-        self.mixer.set_volume(self.volume);
-    }
-
     pub fn play(&mut self, kind: Sfx) {
-        if !self.enabled || self.volume <= 0.01 || kind == Sfx::Roll {
+        if !self.enabled || self.volume <= 0.01 {
             return;
         }
         let now = std::time::Instant::now();
         if let Some((last_kind, at)) = self.last {
             let min_gap = match kind {
                 Sfx::TapLeft | Sfx::TapRight => 0,
+                Sfx::Roll => 500,
                 _ => 700,
             };
             if last_kind == kind && now.duration_since(at).as_millis() < min_gap {
@@ -294,21 +118,75 @@ impl SoundPlayer {
             }
         }
         self.last = Some((kind, now));
-        #[cfg(target_os = "windows")]
-        self.mixer.play(kind);
+        {
+            use std::io::Write;
+        }
+        let bytes = match kind {
+            // Real recordings: meow CC BY-SA 3.0 (Dan Crosby, via Wikimedia Commons), purr public domain
+            // (Insanejeff), via Wikimedia Commons. See assets/SOURCES.md.
+            Sfx::Meow => scale_wav(include_bytes!("../assets/meow.wav"), self.volume),
+            Sfx::Purr => scale_wav(include_bytes!("../assets/purr.wav"), self.volume),
+            Sfx::Fall => scale_wav(include_bytes!("../assets/fall.wav"), self.volume),
+            Sfx::TapLeft => scale_wav(include_bytes!("../assets/tap_left.wav"), self.volume),
+            Sfx::TapRight => scale_wav(include_bytes!("../assets/tap_right.wav"), self.volume),
+            Sfx::Roll => return, // 翻滚不发声（用户确认）
+        };
+        play_wav(bytes);
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn fallback_effects_are_pcm_wav() {
-        for kind in [Sfx::TapLeft, Sfx::TapRight, Sfx::Meow, Sfx::Purr, Sfx::Fall] {
-            let bytes = synth(kind, 1.0);
-            assert_eq!(&bytes[..4], b"RIFF");
-            assert_eq!(&bytes[8..12], b"WAVE");
-            assert!(bytes.len() > 44);
+#[cfg(target_os = "windows")]
+fn play_wav(bytes: Vec<u8>) {
+    // Persistent rodio mixer: one output stream, each sound is a voice.
+    // Rapid clicks overlap instantly with no device reopening.
+    use std::sync::mpsc::{channel, Sender};
+    use std::sync::OnceLock;
+    static TX: OnceLock<Sender<Vec<u8>>> = OnceLock::new();
+    let tx = TX.get_or_init(|| {
+        let (tx, rx) = channel::<Vec<u8>>();
+        std::thread::spawn(move || {
+            let Ok((_stream, handle)) = rodio::OutputStream::try_default() else {
+                return;
+            };
+            let mut sinks: Vec<rodio::Sink> = Vec::new();
+            while let Ok(bytes) = rx.recv() {
+                sinks.retain(|s| !s.empty());
+                if let Ok(sink) = rodio::Sink::try_new(&handle) {
+                    if let Ok(source) = rodio::Decoder::new(std::io::Cursor::new(bytes)) {
+                        sink.append(source);
+                        sinks.push(sink);
+                    }
+                }
+            }
+        });
+        tx
+    });
+    let _ = tx.send(bytes);
+}
+
+#[cfg(not(target_os = "windows"))]
+fn play_wav(_bytes: Vec<u8>) {}
+
+/// Scale 16-bit PCM samples inside a WAV buffer by volume.
+fn scale_wav(src: &[u8], volume: f32) -> Vec<u8> {
+    let mut out = src.to_vec();
+    // Find the data chunk.
+    let mut i = 12;
+    while i + 8 <= out.len() {
+        let size = u32::from_le_bytes(out[i + 4..i + 8].try_into().unwrap()) as usize;
+        if &out[i..i + 4] == b"data" {
+            let start = i + 8;
+            let end = (start + size).min(out.len());
+            let mut j = start;
+            while j + 1 < end {
+                let s = i16::from_le_bytes([out[j], out[j + 1]]) as f32;
+                let v = (s * volume.clamp(0.0, 1.0)) as i16;
+                out[j..j + 2].copy_from_slice(&v.to_le_bytes());
+                j += 2;
+            }
+            break;
         }
+        i += 8 + size + (size % 2);
     }
+    out
 }

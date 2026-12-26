@@ -802,19 +802,25 @@ fn purr(t: f32) -> Pose {
 }
 
 fn feed(t: f32) -> Pose {
-    // Sit, dip head in three bites toward a fish on the ground in front,
-    // fish shrinks per bite, then happy eyes + hearts.
-    let mut p = seated();
-    let bite = (0..3).map(|i| pulse(t, 0.18 + 0.2 * i as f32, 0.09)).fold(0., f32::max);
-    p.head.pitch += DEG * 26.0 * bite;
-    p.head.y -= 7.0 * bite;
+    // Fish drops in, three bites with chewing, then happy eyes,
+    // hearts and sparkles.
+    let mut p = idle(0.0);
+    let bite = (0..3).map(|i| pulse(t, 0.2 + 0.2 * i as f32, 0.09)).fold(0., f32::max);
+    let chew = if t > 0.16 && t < 0.78 { (t * 46.0).sin().abs() * window(t, 0.16, 0.78, 0.06) } else { 0. };
+    p.head.pitch += DEG * (38.0 * bite + 6.0 * chew);
+    p.head.y -= 11.0 * bite + 2.0 * chew;
     p.chest.y -= 2.0 * bite;
-    p.mouth = bite;
-    p.eyes.happy = window(t, 0.62, 0.98, 0.08);
-    p.fx.hearts = window(t, 0.66, 0.99, 0.08);
+    p.mouth = (bite * 0.35 + chew * 0.22).min(0.5);
+    p.eyes.happy = window(t, 0.6, 0.99, 0.08);
+    p.eyes.open = 1.0 - 0.55 * window(t, 0.16, 0.8, 0.08);
+    p.fx.hearts = window(t, 0.62, 0.99, 0.08);
+    p.fx.stars = window(t, 0.68, 0.99, 0.08);
+    p.fx.meow = window(t, 0.78, 0.99, 0.06);
     p.fx.phase = (t * 2.0).fract();
-    p.fx.fish = (1.0 - 0.34 * (t / 0.2).floor().min(3.0)).max(0.0) * window(t, 0.0, 0.86, 0.05);
-    p.tail.curl_side += DEG * 18.0 * sin(t * 2.0);
+    p.fx.fish = (1.0 - 0.34 * ((t - 0.1).max(0.0) / 0.2).floor().min(3.0)).max(0.0)
+        * window(t, 0.0, 0.88, 0.04);
+    p.tail.curl_side += DEG * 22.0 * sin(t * 3.0);
+    p.tail.wave = 0.16 * window(t, 0.5, 0.99, 0.1);
     p
 }
 

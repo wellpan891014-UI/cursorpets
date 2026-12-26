@@ -19,6 +19,7 @@ pub enum TrayCommand {
     SetVolume(f32),
     SetCompanion(bool),
     ReloadConfig,
+    CheckUpdate,
     Quit,
 }
 
@@ -74,6 +75,7 @@ struct TrayItems {
     loading: MenuItem,
     meow: MenuItem,
     feed: MenuItem,
+    update: MenuItem,
     reload: MenuItem,
     quit: MenuItem,
     sound_toggle: CheckMenuItem,
@@ -105,6 +107,7 @@ impl TrayItems {
             loading: item(),
             meow: item(),
             feed: item(),
+            update: item(),
             reload: item(),
             quit: item(),
             sound_toggle: CheckMenuItem::new("", true, true, None),
@@ -129,6 +132,8 @@ impl TrayItems {
             .set_text(locale.text("喵叫", "鳴く", "Meow"));
         self.feed
             .set_text(locale.text("喂小鱼干", "小魚をあげる", "Feed a Fish"));
+        self.update
+            .set_text(locale.text("检查更新", "アップデート確認", "Check for Updates"));
         self.sound_toggle
             .set_text(locale.text("音效开关", "サウンド", "Sound Effects"));
         self.companion_toggle.set_text(locale.text(
@@ -172,6 +177,8 @@ impl TrayItems {
             Some(TrayCommand::SetCompanion(self.companion_toggle.is_checked()))
         } else if id == self.sound_toggle.id() {
             Some(TrayCommand::SetSound(self.sound_toggle.is_checked()))
+        } else if id == self.update.id() {
+            Some(TrayCommand::CheckUpdate)
         } else if id == self.reload.id() {
             Some(TrayCommand::ReloadConfig)
         } else if id == self.quit.id() {
@@ -269,6 +276,7 @@ impl TrayController {
         }
         let _ = self.preview.append(&self.items.loading);
         let _ = self.preview.append(&self.items.meow);
+        let _ = self.preview.append(&self.items.feed);
         for (_, item) in &self.items.dots {
             let _ = self.dot_sub.append(item);
         }
@@ -285,9 +293,9 @@ impl TrayController {
             &self.preview,
             &self.dot_sub,
             &self.items.companion_toggle,
-            &self.items.feed,
             &self.sound_sub,
             &self.language_sub,
+            &self.items.update,
             &self.items.reload,
             &PredefinedMenuItem::separator(),
             &self.items.quit,
@@ -326,14 +334,6 @@ impl TrayController {
         }
     }
 
-    pub fn set_active_sound(&self, enabled: bool, volume: f32, companion: bool) {
-        self.items.sound_toggle.set_checked(enabled);
-        self.items.companion_toggle.set_checked(companion);
-        for (value, item) in &self.items.volumes {
-            item.set_checked((volume - *value).abs() < 0.001);
-        }
-    }
-
     pub fn set_active_dot_mode(&self, active: DotMode) {
         check_active(&self.items.dots, active);
     }
@@ -344,6 +344,10 @@ impl TrayController {
     }
 
     /// 非阻塞拉取当前待处理的托盘菜单事件
+    pub fn set_update_available(&self, version: &str) {
+        self.items.update.set_text(format!("有新版本 v{version}，点击更新"));
+    }
+
     pub fn poll_commands(&self) -> Vec<TrayCommand> {
         MenuEvent::receiver()
             .try_iter()

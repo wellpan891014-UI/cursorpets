@@ -251,7 +251,7 @@ impl CatAction {
             Self::Stretch => "stretch",
             Self::Loading => "loading",
             Self::Meow => "meow",
-            Self::Feed => "feed",
+            Self::Feed => "shake",
         }
     }
 
