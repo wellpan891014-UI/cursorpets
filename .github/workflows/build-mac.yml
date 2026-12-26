@@ -33,6 +33,13 @@ jobs:
         with:
           name: CursorPets-Mac
           path: CursorPets-Mac.zip
+      - name: Smoke test launch
+        run: |
+          open ../CursorPetsMac.app || true
+          sleep 8
+          pgrep -fl CursorPets || (echo "NOT RUNNING"; exit 1)
+          pkill -f CursorPets || true
+          echo "LAUNCH OK"
       - name: Upload to release
         env:
           GH_TOKEN: ${{ github.token }}
