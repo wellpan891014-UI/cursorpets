@@ -1,0 +1,45 @@
+name: Windows validation (test build only)
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - '.github/workflows/windows-validation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    env:
+      CARGO_TERM_COLOR: never
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: app
+    steps:
+      - name: Checkout fixed commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Record Windows toolchain and source
+        run: |
+          git rev-parse HEAD
+          rustc --version --verbose
+          cargo --version
+          if (Test-Path crates/cat-app/assets/meow.wav) { throw 'Review required before embedding recorded sound assets in CI.' }
+      - name: Locked unit and integration tests
+        run: cargo test --workspace --locked
+      - name: Locked standalone test executable
+        run: cargo build --release --locked --bin CursorPets
+      - name: Test executable hash
+        run: |
+          Get-FileHash target/release/CursorPets.exe -Algorithm SHA256 | Format-List
+      - name: Upload test executable only
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: CursorPets-Windows-Test-Executable
+          path: app/target/release/CursorPets.exe
+          if-no-files-found: error
+          retention-days: 14
