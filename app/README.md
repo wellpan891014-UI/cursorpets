@@ -4,7 +4,7 @@
 
 猫咪会跟着桌面光标走动，在你点击时伸爪拍向光标。支持 Linux Hyprland、macOS 和 Windows。透明置顶窗口保留系统光标，点击、拖动和滚轮操作继续交给原应用。
 
-动作和交互参考 [CursorPets](https://CursorPets-xi.vercel.app/) 的 [16 个动画片段](https://CursorPets-xi.vercel.app/#sheet)。内置皮肤使用 22° 俯角投影，按移动速度调整步幅、头部朝向和尾巴摆动。转身时四肢、耳朵和眼睛会随视角互相遮挡。
+本项目基于 [enorsona/cat-cursor](https://github.com/enorsona/cat-cursor) 的 MIT 代码；原上游文档所提及的外部动画参考并非 CursorPets 自有素材。内置皮肤使用 22° 俯角投影，按移动速度调整步幅、头部朝向和尾巴摆动。转身时四肢、耳朵和眼睛会随视角互相遮挡。
 
 ## 界面语言
 
@@ -37,7 +37,7 @@ language = "auto"
 
 默认静止约 1 秒后坐下，2.2 秒时开始趴下，约 3.7 秒时睡着。轻移光标会伸懒腰醒来，大幅移动会直接跃起追赶。
 
-桌面版把网页里抓毛线球或拖动页面物件的动作映射到左键拖动。托盘的「预览动画」可以播放「加载中」和「喵叫（无声）」，无需接管键盘快捷键或音量键。
+桌面版把网页里抓毛线球或拖动页面物件的动作映射到左键拖动。托盘的「预览动画」可以播放「加载中」和「喵叫（受音效设置控制）」，无需接管键盘快捷键或音量键。
 
 ## 外观与设置
 
@@ -63,11 +63,11 @@ CursorPets/
 
 ## 快速开始
 
-从 [GitHub Releases](https://github.com/enorsona/CursorPets/releases) 下载对应平台的压缩包解压运行，也可用以下命令在本地编译运行。
+当前为开发测试版本，尚无验收通过的商品安装包。可在已准备 Rust/MSVC 工具链的测试环境下使用以下命令构建。
 
 ```sh
-cargo test --workspace
-cargo build --release
+cargo test --workspace --locked
+cargo build --release --locked
 ./target/release/CursorPets
 
 # 可选：自定义配置
@@ -84,3 +84,7 @@ cp config.example.toml config.toml
 ## License
 
 [MIT](LICENSE)
+
+### 音效与验证边界
+
+缺少正式音效 WAV 时会使用测试合成音，Cargo 会显示警告。已取得原测试 WAV 的用户可把这五个文件放入 CursorPets.exe 同级的 assets/ 子目录；若用于本地源码构建，可放在 crates/cat-app/assets/。文件暂仅限本地验证，商业授权需另行核对，见 assets/SOURCES.md。Windows 双屏、DPI、真实性能仍需真机回归。其他平台音频功能尚未验证。

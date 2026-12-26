@@ -631,3 +631,23 @@ fn top_corners_settle_without_a_perpetual_turn() {
         }
     }
 }
+
+#[test]
+fn feed_finishes_at_a_non_origin_pointer() {
+    let mut world = ready();
+    world.push_input(GlobalInput::Feed);
+    assert_eq!(tick(&mut world, 60).action, CatAction::Feed);
+    assert_eq!(tick(&mut world, 80).action, CatAction::Feed);
+    assert_ne!(tick(&mut world, 30).action, CatAction::Feed);
+}
+
+#[test]
+fn a_new_feed_clears_pending_strikes_and_restarts_its_timer() {
+    let mut world = ready();
+    for _ in 0..4 { tap(&mut world, MouseButton::Left); }
+    world.push_input(GlobalInput::Feed);
+    assert_eq!(tick(&mut world, 90).action, CatAction::Feed);
+    world.push_input(GlobalInput::Feed);
+    assert_eq!(tick(&mut world, 90).action, CatAction::Feed);
+    assert_ne!(tick(&mut world, 80).action, CatAction::Feed);
+}

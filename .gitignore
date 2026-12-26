@@ -95,3 +95,6 @@ coverage/
 /recordings/
 /validation/**/screenshots/
 /validation/**/recordings/
+
+# Sound files supplied for local verification: provenance pending commercial review.
+/app/crates/cat-app/assets/*.wav

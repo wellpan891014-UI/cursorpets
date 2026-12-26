@@ -1,12 +1,13 @@
 use cat_core::{CatAction, CatWorld, PhysicsParams, RenderState};
 use cat_render::rig::{ProceduralCatRig, RIG_TEX_SIZE};
-use std::f32::consts::{FRAC_PI_2, PI, TAU};
+use std::f32::consts::{PI, TAU};
 use std::io::Write;
 
 #[test]
+#[ignore = "explicit frame export; set CURSORPETS_PREVIEW_DIR to an output directory"]
 fn dump_preview_frames() {
-    let dir = "/home/hatch/workspace/cursorpets/feed-preview";
-    std::fs::create_dir_all(dir).unwrap();
+    let dir = std::env::var("CURSORPETS_PREVIEW_DIR").expect("set an explicit output directory");
+    std::fs::create_dir_all(&dir).unwrap();
     let mut rig = ProceduralCatRig::new();
     let actions = [
         ("idle", CatAction::Idle), ("walk", CatAction::Walk), ("run", CatAction::Run),

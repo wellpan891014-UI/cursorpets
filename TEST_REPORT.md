@@ -73,3 +73,6 @@
 - 固定审查 `4311cdda19afcbb674dbe0d813d6ac3e1ce5aedd`：GitHub 文件树 72 个文件；app/ 48 文件；与上游固定树比对 22 文件同哈希、23 修改、3 新增。5 个 include_bytes! 必需 WAV 缺失，GitHub Actions runs API 返回 0，未见 workflow。
 - 本机 Get-Command rustc,cargo,git,gh,cl.exe,link.exe 仅返回 git/gh；rustc/cargo --version 未能执行；本地无 app/ 或 .git。未编译、启动或运行第三方软件。
 - 仅源码审查，喂食提前退出、配置同步、声音与多屏等缺陷详见 [审查报告](research/MUSE_REVIEW_2026-12-26.md)；所有实际运行指标、窗口和 AMD 回归仍未验证。此记录不承接 PawCursor 隐藏回归数据作为 CursorPets 实测。
+
+## 6. 接管首轮验证
+实际运行 Python zipfile/wave：用户 ZIP 5/5 WAV 可解析，均单声道16-bit PCM，来源文本与原版本一致，哈希见 app/crates/cat-app/assets/SOURCES.md。实际工具链命令确认 Rust/Cargo 未找到；网络 curl 28。修复新增的 Rust 测试未运行，Windows、性能前后对照未验证。完整边界见 [接管报告](research/TAKEOVER_2026-12-26.md)。

@@ -326,6 +326,14 @@ impl TrayController {
         }
     }
 
+    pub fn set_active_sound(&self, enabled: bool, volume: f32, companion: bool) {
+        self.items.sound_toggle.set_checked(enabled);
+        self.items.companion_toggle.set_checked(companion);
+        for (value, item) in &self.items.volumes {
+            item.set_checked((volume - *value).abs() < 0.001);
+        }
+    }
+
     pub fn set_active_dot_mode(&self, active: DotMode) {
         check_active(&self.items.dots, active);
     }

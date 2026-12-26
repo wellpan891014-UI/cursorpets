@@ -38,7 +38,6 @@ struct WinMacApp {
     dot_style: DotStyle,
     sound: SoundPlayer,
     last_action: CatAction,
-    last_progress: f32,
     sleep_since: Option<std::time::Instant>,
     sleep_purred: bool,
     input_tx: Sender<GlobalInput>,
@@ -50,6 +49,10 @@ struct WinMacApp {
     tray: Option<TrayController>,
     #[cfg(target_os = "windows")]
     window_origin_logical: (f32, f32),
+    #[cfg(target_os = "windows")]
+    active_monitor_rect: Option<(i32, i32, u32, u32)>,
+    #[cfg(target_os = "windows")]
+    last_monitor_probe: Instant,
     #[cfg(target_os = "macos")]
     active_display: Option<macos_display::Display>,
     scale_factor: f32,
@@ -71,7 +74,6 @@ impl WinMacApp {
         Self {
             sound,
             last_action: CatAction::Idle,
-            last_progress: 0.0,
             sleep_since: None,
             sleep_purred: false,
             config,
@@ -86,6 +88,10 @@ impl WinMacApp {
             tray: None,
             #[cfg(target_os = "windows")]
             window_origin_logical: (0.0, 0.0),
+            #[cfg(target_os = "windows")]
+            active_monitor_rect: None,
+            #[cfg(target_os = "windows")]
+            last_monitor_probe: Instant::now(),
             #[cfg(target_os = "macos")]
             active_display: None,
             scale_factor: 1.0,
@@ -148,6 +154,8 @@ impl WinMacApp {
         let (reloaded, path) = AppConfig::load(self.config_path.as_deref());
         self.config_path = path;
         self.config = reloaded;
+        self.sound.set_enabled(self.config.sound.enabled);
+        self.sound.set_volume(self.config.sound.volume);
         self.world.params = self.config.to_physics_params();
         self.world.set_scale(self.world.params.cat_scale);
         self.world.show_cat = self.config.display.show_cat;
@@ -161,6 +169,7 @@ impl WinMacApp {
         if let Some(tray) = self.tray.as_ref() {
             tray.set_active_coat(self.world.coat);
             tray.set_active_dot_mode(self.world.dot_mode);
+            tray.set_active_sound(self.config.sound.enabled, self.config.sound.volume, self.config.cat.companion);
             tray.set_active_language(self.config.display.language, self.world.params.cat_scale);
         }
     }
@@ -174,9 +183,11 @@ impl WinMacApp {
                 GlobalInput::MouseDown(button) => {
                     // Tap sound fires on the physical click itself so rapid
                     // clicking always sounds, independent of paw animation.
-                    match button {
-                        MouseButton::Right => self.sound.play(Sfx::TapRight),
-                        _ => self.sound.play(Sfx::TapLeft),
+                    if self.world.show_cat {
+                        match button {
+                            MouseButton::Right => self.sound.play(Sfx::TapRight),
+                            _ => self.sound.play(Sfx::TapLeft),
+                        }
                     }
                     self.world.push_input(GlobalInput::MouseDown(button));
                 }
@@ -194,6 +205,39 @@ impl WinMacApp {
 
     #[cfg(target_os = "windows")]
     fn pointer_moved(&mut self, x: f32, y: f32) {
+        // Keep one overlay sized to the screen under the physical cursor,
+        // not a texture spanning the mixed-DPI virtual desktop.
+        let inside = self.active_monitor_rect.is_some_and(|rect| monitor_contains(rect, x, y));
+        if !inside || self.last_monitor_probe.elapsed() >= Duration::from_secs(2) {
+            self.last_monitor_probe = Instant::now();
+            if let (Some(window), Some(renderer)) = (&self.window, &mut self.renderer) {
+                let monitor = window.available_monitors().find(|m| {
+                    let pos = m.position();
+                    let size = m.size();
+                    monitor_contains((pos.x, pos.y, size.width, size.height), x, y)
+                });
+                if let Some(monitor) = monitor {
+                    let pos = monitor.position();
+                    let size = monitor.size();
+                    let rect = (pos.x, pos.y, size.width, size.height);
+                    let scale = monitor.scale_factor() as f32;
+                    if self.active_monitor_rect != Some(rect) || (self.scale_factor - scale).abs() > 0.001 {
+                        window.set_outer_position(pos);
+                        let _ = window.request_inner_size(size);
+                        if let Err(err) = renderer.resize(size.width, size.height, scale) {
+                            warn!(%err, "Could not resize overlay to active display");
+                        } else {
+                            windows_native::configure_overlay_window(window);
+                            self.active_monitor_rect = Some(rect);
+                            self.scale_factor = scale;
+                            self.window_origin_logical = (pos.x as f32 / scale, pos.y as f32 / scale);
+                            self.world.switch_screen(size.width as f32 / scale, size.height as f32 / scale,
+                                (x - pos.x as f32) / scale, (y - pos.y as f32) / scale);
+                        }
+                    }
+                }
+            }
+        }
         self.world.push_input(GlobalInput::PointerMove {
             x: x / self.scale_factor - self.window_origin_logical.0,
             y: y / self.scale_factor - self.window_origin_logical.1,
@@ -228,6 +272,20 @@ impl WinMacApp {
             self.world.push_input(GlobalInput::PointerMove { x, y });
         }
     }
+}
+
+#[cfg(target_os = "windows")]
+fn monitor_contains((left, top, width, height): (i32, i32, u32, u32), x: f32, y: f32) -> bool {
+    x >= left as f32 && x < left as f32 + width as f32
+        && y >= top as f32 && y < top as f32 + height as f32
+}
+
+#[cfg(all(test, target_os = "windows"))]
+#[test]
+fn monitor_rect_uses_physical_negative_coordinates() {
+    assert!(monitor_contains((-1920, 0, 1920, 1080), -1., 500.));
+    assert!(!monitor_contains((-1920, 0, 1920, 1080), 0., 500.));
+    assert!(monitor_contains((0, -1200, 1920, 1200), 50., -1.));
 }
 
 fn create_gpu_renderer(
@@ -302,6 +360,7 @@ impl ApplicationHandler for WinMacApp {
         #[cfg(target_os = "windows")]
         {
             let inner_pos = window.inner_position().unwrap_or(pos);
+            self.active_monitor_rect = Some((pos.x, pos.y, size.width, size.height));
             self.window_origin_logical = (
                 inner_pos.x as f32 / self.scale_factor,
                 inner_pos.y as f32 / self.scale_factor,
@@ -321,6 +380,9 @@ impl ApplicationHandler for WinMacApp {
             self.world.params.cat_scale,
             self.config.display.language,
         ));
+        if let Some(tray) = &self.tray {
+            tray.set_active_sound(self.config.sound.enabled, self.config.sound.volume, self.config.cat.companion);
+        }
         #[cfg(target_os = "windows")]
         {
             if let Err(err) = windows_startup::present_then_show(
@@ -417,23 +479,23 @@ impl ApplicationHandler for WinMacApp {
                     .as_ref()
                     .map(|t| t.poll_commands())
                     .unwrap_or_default();
+                let refresh_settings = !cmds.is_empty();
                 for cmd in cmds {
                     match cmd {
                         TrayCommand::ToggleCat => self.world.show_cat = !self.world.show_cat,
                         TrayCommand::SetSound(enabled) => {
-                            self.sound.enabled = enabled;
+                            self.sound.set_enabled(enabled);
                             self.config.set_sound(enabled, &mut self.config_path);
                             if enabled { self.sound.play(Sfx::Meow); }
                         }
                         TrayCommand::SetVolume(volume) => {
-                            self.sound.volume = volume;
+                            self.sound.set_volume(volume);
                             self.config.set_volume(volume, &mut self.config_path);
                             self.sound.play(Sfx::Meow);
                         }
                         TrayCommand::SetCompanion(companion) => {
                             self.config.set_companion(companion, &mut self.config_path);
-                            self.world.params.anchor_offset =
-                                if companion { (90.0, 60.0) } else { (0.0, 0.0) };
+                            self.world.params.anchor_offset = self.config.to_physics_params().anchor_offset;
                         }
                         TrayCommand::Preview(input) => self.world.push_input(input),
                         TrayCommand::SetLanguage(language) => {
@@ -489,6 +551,9 @@ impl ApplicationHandler for WinMacApp {
                         }
                     }
                 }
+                if refresh_settings && let Some(tray) = &self.tray {
+                    tray.set_active_sound(self.config.sound.enabled, self.config.sound.volume, self.config.cat.companion);
+                }
 
                 let now = Instant::now();
                 let dt = (now - self.last_tick).as_secs_f32();
@@ -496,28 +561,22 @@ impl ApplicationHandler for WinMacApp {
                 self.world.step(dt);
 
                 let snap = self.world.snapshot();
-                // Retrigger paw taps on every swing restart, not just on
-                // action change, so rapid clicking sounds every time.
-                let paw_restart = matches!(
-                    snap.action,
-                    CatAction::PawLeft | CatAction::PawRight | CatAction::PawBoth
-                ) && snap.action_progress < self.last_progress;
-                self.last_progress = snap.action_progress;
+                // Click sounds are emitted from the physical input event above.
                 if snap.action != self.last_action {
-                    match snap.action {
+                    if snap.show_cat { match snap.action {
                         CatAction::SpinFall => self.sound.play(Sfx::Fall),
                         CatAction::Meow | CatAction::Stretch => self.sound.play(Sfx::Meow),
                         CatAction::Purr360 => self.sound.play(Sfx::Purr),
                         CatAction::Feed => { self.sound.play(Sfx::Meow); self.sound.play(Sfx::Purr); }
                         CatAction::Roll => self.sound.play(Sfx::Roll),
                         _ => {}
-                    }
+                    } }
                     self.last_action = snap.action;
                 }
                 // Sleep purr only after 30s of continuous sleep.
                 if snap.action == CatAction::Sleep {
                     let since = *self.sleep_since.get_or_insert_with(std::time::Instant::now);
-                    if !self.sleep_purred && since.elapsed().as_secs() >= 30 {
+                    if !self.sleep_purred && since.elapsed().as_secs() >= 30 && snap.show_cat && self.config.sound.enabled {
                         self.sound.play(Sfx::Purr);
                         self.sleep_purred = true;
                     }
