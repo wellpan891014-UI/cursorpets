@@ -240,6 +240,10 @@ impl CatWorld {
                 self.reset_idle();
                 self.start(Sit);
             }
+            GlobalInput::Feed => {
+                self.reset_idle();
+                self.start(CatAction::Feed);
+            }
             GlobalInput::Meow | GlobalInput::Loading(true) => {
                 self.reset_idle();
                 self.paws.queue.clear();
@@ -461,7 +465,7 @@ impl CatWorld {
                     self.start(Idle);
                 }
             }
-            SpinFall | Purr360 => {
+            SpinFall | Purr360 | Feed => {
                 self.reset_idle();
                 if self.action == SpinFall {
                     self.motion.spin_turn(self.progress, dt);

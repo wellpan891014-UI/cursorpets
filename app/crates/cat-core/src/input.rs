@@ -23,4 +23,6 @@ pub enum GlobalInput {
     Loading(bool),
     /// 预览一次喵叫动作
     Meow,
+    /// 喂小鱼干
+    Feed,
 }

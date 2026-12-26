@@ -9,6 +9,7 @@ name = "CursorPets"
 path = "src/main.rs"
 
 [dependencies]
+rodio = { version = "0.20", default-features = false, features = ["wav"] }
 cat-core.workspace = true
 cat-render.workspace = true
 crossbeam-channel.workspace = true
@@ -33,7 +34,7 @@ winit.workspace = true
 
 [target.'cfg(target_os = "windows")'.dependencies]
 rdev = "0.5"
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse", "Win32_Media_Audio"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 block2 = "0.6"

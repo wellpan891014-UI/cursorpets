@@ -1,16 +1,19 @@
 //! Windows fallback for drivers without a transparent swap chain.
-use std::ptr::{null, null_mut};
+use std::ptr::null_mut;
 
 use cat_core::{tr, tr_format};
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use windows_sys::Win32::{
-    Foundation::{HWND, POINT},
+    Foundation::{HWND, POINT, RECT, SIZE},
     Graphics::Gdi::{
         AC_SRC_ALPHA, AC_SRC_OVER, BI_RGB, BITMAPINFO, BITMAPINFOHEADER, BLENDFUNCTION,
         CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS, DeleteDC, DeleteObject, HBITMAP, HDC,
         SelectObject,
     },
-    UI::WindowsAndMessaging::{ULW_ALPHA, UpdateLayeredWindow},
+    UI::WindowsAndMessaging::{
+        GWL_EXSTYLE, GetWindowLongPtrW, GetWindowRect, SetWindowLongPtrW, ULW_ALPHA,
+        UpdateLayeredWindow, WS_EX_LAYERED,
+    },
 };
 use winit::window::Window;
 
@@ -124,14 +127,40 @@ impl LayeredWindow {
             SourceConstantAlpha: 255,
             AlphaFormat: AC_SRC_ALPHA as u8,
         };
-        // Keep the HWND's live position and size. Never drive a second
-        // resize from a paint while a DPI change is being delivered.
+        // UpdateLayeredWindow only works on a WS_EX_LAYERED window, and
+        // passing NULL for dst/size can leave a hidden-created window with
+        // no layered surface at all. Ensure the style and pass the live
+        // window rect explicitly.
+        let mut rect = RECT::default();
+        let (dst, size) = unsafe {
+            let ex = GetWindowLongPtrW(self.hwnd, GWL_EXSTYLE);
+            if ex & WS_EX_LAYERED as isize == 0 {
+                SetWindowLongPtrW(self.hwnd, GWL_EXSTYLE, ex | WS_EX_LAYERED as isize);
+            }
+            if GetWindowRect(self.hwnd, &mut rect) != 0 {
+                (
+                    POINT { x: rect.left, y: rect.top },
+                    SIZE {
+                        cx: rect.right - rect.left,
+                        cy: rect.bottom - rect.top,
+                    },
+                )
+            } else {
+                (
+                    POINT::default(),
+                    SIZE {
+                        cx: self.size.0 as i32,
+                        cy: self.size.1 as i32,
+                    },
+                )
+            }
+        };
         let ok = unsafe {
             UpdateLayeredWindow(
                 self.hwnd,
                 null_mut(),
-                null(),
-                null(),
+                &dst,
+                &size,
                 self.dc,
                 &POINT::default(),
                 0,

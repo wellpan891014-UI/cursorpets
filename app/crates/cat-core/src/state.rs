@@ -215,6 +215,7 @@ pub enum CatAction {
     Stretch,
     Loading,
     Meow,
+    Feed,
 }
 
 impl CatAction {
@@ -233,6 +234,7 @@ impl CatAction {
             Self::Roll => 0.64,
             Self::Purr360 => 2.6,
             Self::Meow => 1.1,
+            Self::Feed => 2.6,
         }
     }
 
@@ -249,6 +251,7 @@ impl CatAction {
             Self::Stretch => "stretch",
             Self::Loading => "loading",
             Self::Meow => "meow",
+            Self::Feed => "shake",
         }
     }
 

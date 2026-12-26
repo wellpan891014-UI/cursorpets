@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use cat_core::{CatWorld, GlobalInput, tr, tr_format};
+use cat_core::{CatAction, CatWorld, GlobalInput, MouseButton, tr, tr_format};
 use cat_render::{CatRenderer, DotStyle, SkinSource};
 use crossbeam_channel::{Receiver, Sender, unbounded};
 use tracing::{info, warn};
@@ -15,6 +15,7 @@ use winit::{
 };
 
 use crate::config::AppConfig;
+use crate::sound::{Sfx, SoundPlayer};
 use crate::tray::{TrayCommand, TrayController};
 
 #[cfg(target_os = "windows")]
@@ -35,6 +36,11 @@ struct WinMacApp {
     config_path: Option<PathBuf>,
     world: CatWorld,
     dot_style: DotStyle,
+    sound: SoundPlayer,
+    last_action: CatAction,
+    last_progress: f32,
+    sleep_since: Option<std::time::Instant>,
+    sleep_purred: bool,
     input_tx: Sender<GlobalInput>,
     input_rx: Receiver<GlobalInput>,
 
@@ -61,7 +67,13 @@ impl WinMacApp {
         world.dot_mode = config.resolved_dot_mode();
         world.coat = config.resolved_coat();
         let dot_style = config.to_dot_style();
+        let sound = SoundPlayer::new(config.sound.enabled, config.sound.volume);
         Self {
+            sound,
+            last_action: CatAction::Idle,
+            last_progress: 0.0,
+            sleep_since: None,
+            sleep_purred: false,
             config,
             config_path,
             world,
@@ -159,6 +171,15 @@ impl WinMacApp {
         while let Ok(input) = self.input_rx.try_recv() {
             match input {
                 GlobalInput::PointerMove { x, y } => self.pointer_moved(x, y),
+                GlobalInput::MouseDown(button) => {
+                    // Tap sound fires on the physical click itself so rapid
+                    // clicking always sounds, independent of paw animation.
+                    match button {
+                        MouseButton::Right => self.sound.play(Sfx::TapRight),
+                        _ => self.sound.play(Sfx::TapLeft),
+                    }
+                    self.world.push_input(GlobalInput::MouseDown(button));
+                }
                 other => self.world.push_input(other),
             }
         }
@@ -399,6 +420,21 @@ impl ApplicationHandler for WinMacApp {
                 for cmd in cmds {
                     match cmd {
                         TrayCommand::ToggleCat => self.world.show_cat = !self.world.show_cat,
+                        TrayCommand::SetSound(enabled) => {
+                            self.sound.enabled = enabled;
+                            self.config.set_sound(enabled, &mut self.config_path);
+                            if enabled { self.sound.play(Sfx::Meow); }
+                        }
+                        TrayCommand::SetVolume(volume) => {
+                            self.sound.volume = volume;
+                            self.config.set_volume(volume, &mut self.config_path);
+                            self.sound.play(Sfx::Meow);
+                        }
+                        TrayCommand::SetCompanion(companion) => {
+                            self.config.set_companion(companion, &mut self.config_path);
+                            self.world.params.anchor_offset =
+                                if companion { (90.0, 60.0) } else { (0.0, 0.0) };
+                        }
                         TrayCommand::Preview(input) => self.world.push_input(input),
                         TrayCommand::SetLanguage(language) => {
                             self.config.set_language(language, &mut self.config_path);
@@ -460,6 +496,35 @@ impl ApplicationHandler for WinMacApp {
                 self.world.step(dt);
 
                 let snap = self.world.snapshot();
+                // Retrigger paw taps on every swing restart, not just on
+                // action change, so rapid clicking sounds every time.
+                let paw_restart = matches!(
+                    snap.action,
+                    CatAction::PawLeft | CatAction::PawRight | CatAction::PawBoth
+                ) && snap.action_progress < self.last_progress;
+                self.last_progress = snap.action_progress;
+                if snap.action != self.last_action {
+                    match snap.action {
+                        CatAction::SpinFall => self.sound.play(Sfx::Fall),
+                        CatAction::Meow | CatAction::Stretch => self.sound.play(Sfx::Meow),
+                        CatAction::Purr360 => self.sound.play(Sfx::Purr),
+                        CatAction::Feed => { self.sound.play(Sfx::Meow); self.sound.play(Sfx::Purr); }
+                        CatAction::Roll => self.sound.play(Sfx::Roll),
+                        _ => {}
+                    }
+                    self.last_action = snap.action;
+                }
+                // Sleep purr only after 30s of continuous sleep.
+                if snap.action == CatAction::Sleep {
+                    let since = *self.sleep_since.get_or_insert_with(std::time::Instant::now);
+                    if !self.sleep_purred && since.elapsed().as_secs() >= 30 {
+                        self.sound.play(Sfx::Purr);
+                        self.sleep_purred = true;
+                    }
+                } else {
+                    self.sleep_since = None;
+                    self.sleep_purred = false;
+                }
                 if let Some(renderer) = self.renderer.as_mut() {
                     match renderer.render(&snap, &self.dot_style, self.world.params.cat_scale) {
                         Ok(()) => {}

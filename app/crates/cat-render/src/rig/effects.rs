@@ -564,6 +564,23 @@ pub(super) fn draw(pm: &mut Pixmap, layer: &Surface, b: &Skeleton, p: &Pose, coa
             brush.sticker(&star, AMBER, 0.);
         }
     }
+    if fx.fish > 0.01 {
+        // Little dried fish in front of the mouth, bobbing as it is eaten.
+        let at = head + vec2(0., 58.) * PIXELS;
+        let w = 13. * PIXELS * (0.35 + 0.65 * fx.fish);
+        let h = 6. * PIXELS;
+        let body = ring::<24>(|t| at + circle(t) * vec2(w, h));
+        brush.alpha = fx.fish.min(1.);
+        brush.sticker(&body, [240, 190, 80], 0.);
+        let tail = [
+            at + vec2(w * 0.8, 0.),
+            at + vec2(w * 1.45, -h * 0.9),
+            at + vec2(w * 1.45, h * 0.9),
+        ];
+        brush.sticker(&tail, [226, 164, 55], 0.);
+        let eye = ring::<10>(|t| at + vec2(-w * 0.62, -h * 0.15) + circle(t) * PIXELS * 1.1);
+        brush.sticker(&eye, [60, 42, 8], 0.);
+    }
     brush.behind = false;
     for i in 0..3 {
         let t = (fx.phase + i as f32 / 3.).rem_euclid(1.);

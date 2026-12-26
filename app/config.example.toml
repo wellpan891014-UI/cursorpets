@@ -1,5 +1,5 @@
-# cat-cursor 示例配置
-# 复制为 config.toml 并放在工作目录或 ~/.config/cat-cursor/config.toml
+# CursorPets 示例配置
+# 复制为 config.toml 并放在工作目录或 ~/.config/CursorPets/config.toml
 
 [display]
 # "auto" 跟随系统 / システム設定に従う / Use system language
@@ -11,7 +11,7 @@ fps_limit = 60
 [dot]
 # 定位圆点模式：
 #   "off"    = 关闭（默认，系统光标未隐藏时最清爽）
-#   "smart"  = 智能淡入（参考 cat-cursor-xi：仅在小猫大幅落后或转圈晕眩时柔和淡入三层定位环）
+#   "smart"  = 智能淡入（参考 CursorPets-xi：仅在小猫大幅落后或转圈晕眩时柔和淡入三层定位环）
 #   "always" = 常驻高对比度白芯黑边圆点（适合配合隐藏系统光标使用）
 mode = "off"
 # 定位圆点半径（逻辑像素）

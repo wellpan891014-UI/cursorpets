@@ -15,6 +15,9 @@ pub enum TrayCommand {
     SetScale(f32),
     SetLanguage(Language),
     Preview(GlobalInput),
+    SetSound(bool),
+    SetVolume(f32),
+    SetCompanion(bool),
     ReloadConfig,
     Quit,
 }
@@ -70,8 +73,12 @@ struct TrayItems {
     toggle_cat: MenuItem,
     loading: MenuItem,
     meow: MenuItem,
+    feed: MenuItem,
     reload: MenuItem,
     quit: MenuItem,
+    sound_toggle: CheckMenuItem,
+    companion_toggle: CheckMenuItem,
+    volumes: Vec<(f32, CheckMenuItem)>,
     coats: Vec<(CatCoat, CheckMenuItem)>,
     dots: Vec<(DotMode, CheckMenuItem)>,
     languages: Vec<(Language, CheckMenuItem)>,
@@ -97,8 +104,12 @@ impl TrayItems {
             toggle_cat: item(),
             loading: item(),
             meow: item(),
+            feed: item(),
             reload: item(),
             quit: item(),
+            sound_toggle: CheckMenuItem::new("", true, true, None),
+            companion_toggle: CheckMenuItem::new("", true, false, None),
+            volumes: choices([0.3f32, 0.6, 1.0], 0.6),
             coats: choices(CatCoat::ALL, coat),
             dots: choices([DotMode::Off, DotMode::Smart, DotMode::Always], dot),
             languages: choices(Language::ALL, Language::Auto),
@@ -115,7 +126,19 @@ impl TrayItems {
         self.loading
             .set_text(locale.text("加载中", "読み込み中", "Loading"));
         self.meow
-            .set_text(locale.text("喵叫（无声）", "鳴く（音声なし）", "Meow (Silent)"));
+            .set_text(locale.text("喵叫", "鳴く", "Meow"));
+        self.feed
+            .set_text(locale.text("喂小鱼干", "小魚をあげる", "Feed a Fish"));
+        self.sound_toggle
+            .set_text(locale.text("音效开关", "サウンド", "Sound Effects"));
+        self.companion_toggle.set_text(locale.text(
+            "陪跑模式（猫离光标远一点）",
+            "伴走モード",
+            "Companion Mode (cat beside cursor)",
+        ));
+        for (vol, item) in &self.volumes {
+            item.set_text(format!("{} {}%", locale.text("音量", "音量", "Volume"), (vol * 100.0) as i32));
+        }
         self.reload.set_text(locale.text(
             "重载配置与外部皮肤",
             "設定と外部スキンを再読み込み",
@@ -143,6 +166,12 @@ impl TrayItems {
             Some(TrayCommand::Preview(GlobalInput::Loading(true)))
         } else if id == self.meow.id() {
             Some(TrayCommand::Preview(GlobalInput::Meow))
+        } else if id == self.feed.id() {
+            Some(TrayCommand::Preview(GlobalInput::Feed))
+        } else if id == self.companion_toggle.id() {
+            Some(TrayCommand::SetCompanion(self.companion_toggle.is_checked()))
+        } else if id == self.sound_toggle.id() {
+            Some(TrayCommand::SetSound(self.sound_toggle.is_checked()))
         } else if id == self.reload.id() {
             Some(TrayCommand::ReloadConfig)
         } else if id == self.quit.id() {
@@ -153,6 +182,7 @@ impl TrayItems {
                 .or_else(|| choice_by_id(&self.coats, id).map(TrayCommand::SetCoat))
                 .or_else(|| choice_by_id(&self.dots, id).map(TrayCommand::SetDotMode))
                 .or_else(|| choice_by_id(&self.languages, id).map(TrayCommand::SetLanguage))
+                .or_else(|| choice_by_id(&self.volumes, id).map(TrayCommand::SetVolume))
         }
     }
 }
@@ -164,6 +194,7 @@ pub struct TrayController {
     scale_sub: Submenu,
     preview: Submenu,
     dot_sub: Submenu,
+    sound_sub: Submenu,
     language_sub: Submenu,
 }
 
@@ -189,6 +220,7 @@ impl TrayController {
             scale_sub: Submenu::new("", true),
             preview: Submenu::new("", true),
             dot_sub: Submenu::new("", true),
+            sound_sub: Submenu::new("", true),
             language_sub: Submenu::new("", true),
         };
         controller.set_active_language(language, initial_scale);
@@ -240,6 +272,10 @@ impl TrayController {
         for (_, item) in &self.items.dots {
             let _ = self.dot_sub.append(item);
         }
+        let _ = self.sound_sub.append(&self.items.sound_toggle);
+        for (_, item) in &self.items.volumes {
+            let _ = self.sound_sub.append(item);
+        }
         for (_, item) in &self.items.languages {
             let _ = self.language_sub.append(item);
         }
@@ -248,6 +284,9 @@ impl TrayController {
             &self.scale_sub,
             &self.preview,
             &self.dot_sub,
+            &self.items.companion_toggle,
+            &self.items.feed,
+            &self.sound_sub,
             &self.language_sub,
             &self.items.reload,
             &PredefinedMenuItem::separator(),
@@ -268,6 +307,8 @@ impl TrayController {
         ));
         self.dot_sub
             .set_text(locale.text("定位圆点", "カーソルの目印", "Pointer Dot"));
+        self.sound_sub
+            .set_text(locale.text("音效", "サウンド", "Sound"));
         self.language_sub
             .set_text(locale.text("语言 / Language", "言語 / Language", "Language"));
         self.set_active_scale(scale);

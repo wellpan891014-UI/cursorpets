@@ -801,6 +801,23 @@ fn purr(t: f32) -> Pose {
     p
 }
 
+fn feed(t: f32) -> Pose {
+    // Sit, dip head in three bites toward a fish on the ground in front,
+    // fish shrinks per bite, then happy eyes + hearts.
+    let mut p = seated();
+    let bite = (0..3).map(|i| pulse(t, 0.18 + 0.2 * i as f32, 0.09)).fold(0., f32::max);
+    p.head.pitch += DEG * 26.0 * bite;
+    p.head.y -= 7.0 * bite;
+    p.chest.y -= 2.0 * bite;
+    p.mouth = bite;
+    p.eyes.happy = window(t, 0.62, 0.98, 0.08);
+    p.fx.hearts = window(t, 0.66, 0.99, 0.08);
+    p.fx.phase = (t * 2.0).fract();
+    p.fx.fish = (1.0 - 0.34 * (t / 0.2).floor().min(3.0)).max(0.0) * window(t, 0.0, 0.86, 0.05);
+    p.tail.curl_side += DEG * 18.0 * sin(t * 2.0);
+    p
+}
+
 /// 将急起慢停的角速度 min(u / a, 1) * (1 - u)^0.75 积分并归一化，
 /// 不依赖逐帧累加，跳帧后也会恰好转满三圈。
 fn spin_turns(u: f32) -> f32 {
@@ -1130,6 +1147,7 @@ pub(crate) fn sample(s: &RenderState) -> Pose {
         }
         Roll => roll(s.roll_angle),
         Purr360 => purr(t),
+        Feed => feed(t),
         SpinFall => tumble(t),
         Stretch => stretch(s, t),
         Meow => meow(background_gait(s).unwrap_or_else(|| idle(0.0)), t),

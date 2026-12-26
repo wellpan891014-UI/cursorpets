@@ -67,6 +67,7 @@ channels!(Shadow {
 channels!(Fx {
     zzz: 0.,
     hearts: 0.,
+    fish: 0.,
     stars: 0.,
     impact_l: 0.,
     impact_r: 0.,

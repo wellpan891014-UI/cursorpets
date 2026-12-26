@@ -18,7 +18,25 @@ pub struct AppConfig {
     pub cat: CatSectionConfig,
     #[serde(default)]
     pub skin: SkinConfig,
+    #[serde(default)]
+    pub sound: SoundConfig,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SoundConfig {
+    #[serde(default = "default_true")]
+    pub enabled: bool,
+    #[serde(default = "default_volume")]
+    pub volume: f32,
+}
+
+impl Default for SoundConfig {
+    fn default() -> Self {
+        Self { enabled: true, volume: default_volume() }
+    }
+}
+
+fn default_volume() -> f32 { 0.6 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DisplayConfig {
@@ -80,6 +98,8 @@ pub struct CatSectionConfig {
     pub spring_damping: f32,
     pub sit_after_secs: f32,
     pub idle_sleep_secs: f32,
+    #[serde(default)]
+    pub companion: bool,
 }
 
 impl Default for CatSectionConfig {
@@ -93,6 +113,7 @@ impl Default for CatSectionConfig {
             spring_damping: params.spring_damping,
             sit_after_secs: params.sit_after_secs,
             idle_sleep_secs: params.idle_sleep_secs,
+            companion: false,
         }
     }
 }
@@ -223,6 +244,21 @@ impl AppConfig {
         self.cat.scale
     }
 
+    pub fn set_companion(&mut self, companion: bool, path: &mut Option<PathBuf>) {
+        self.cat.companion = companion;
+        Self::persist(path, "cat", "companion", &companion.to_string());
+    }
+
+    pub fn set_sound(&mut self, enabled: bool, path: &mut Option<PathBuf>) {
+        self.sound.enabled = enabled;
+        Self::persist(path, "sound", "enabled", &enabled.to_string());
+    }
+
+    pub fn set_volume(&mut self, volume: f32, path: &mut Option<PathBuf>) {
+        self.sound.volume = volume.clamp(0.0, 1.0);
+        Self::persist(path, "sound", "volume", &format!("{:?}", self.sound.volume));
+    }
+
     pub fn set_language(&mut self, language: Language, path: &mut Option<PathBuf>) {
         self.display.language = language;
         set_locale(language.resolve());
@@ -274,7 +310,7 @@ impl AppConfig {
 
     pub fn to_physics_params(&self) -> PhysicsParams {
         PhysicsParams {
-            anchor_offset: (self.cat.offset_x, self.cat.offset_y),
+            anchor_offset: if self.cat.companion { (90.0, 60.0) } else { (self.cat.offset_x, self.cat.offset_y) },
             cat_scale: normalized_scale(self.cat.scale),
             spring_stiffness: self.cat.spring_stiffness.clamp(20.0, 800.0),
             spring_damping: self.cat.spring_damping.clamp(4.0, 120.0),

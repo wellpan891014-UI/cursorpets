@@ -1,4 +1,5 @@
 mod config;
+mod sound;
 mod platform;
 mod tray;
 
