@@ -76,3 +76,6 @@
 
 ## 6. 接管首轮验证
 实际运行 Python zipfile/wave：用户 ZIP 5/5 WAV 可解析，均单声道16-bit PCM，来源文本与原版本一致，哈希见 app/crates/cat-app/assets/SOURCES.md。实际工具链命令确认 Rust/Cargo 未找到；网络 curl 28。修复新增的 Rust 测试未运行，Windows、性能前后对照未验证。完整边界见 [接管报告](research/TAKEOVER_2026-12-26.md)。
+
+## 7. 实测：Windows CI 通过；用户桌面仍待测
+[Run 51961277228](https://github.com/wellpan891014-UI/cursorpets/actions/runs/51961277228) Windows Server 2025、Rust/Cargo 1.100.1、固定提交 a1893893b7c435d8bcc658c529434976dd791b5a，cargo test 95 通过、0失败、1 ignored，release 构建成功。EXE SHA256 `B54C87F2786EAA2BCF3FDB12D314F8EF06577E13E727A879CE9366BBF33F1616`；[产物](https://github.com/wellpan891014-UI/cursorpets/actions/runs/51961277228/artifacts/17917722203)。36/36 原始未修改文件 blob 哈希核对；音效5/5全量PCM解析、单文件零削波。PowerShell 采样脚本语法通过但尚未执行。真实桌面、性能、AMD、多屏、DPI 未验证；用户需手动放新版 ZIP，原版缺溯源不运行。详见 [报告](research/WINDOWS_CI_VALIDATION_2026-12-26.md)。

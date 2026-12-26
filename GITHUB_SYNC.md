@@ -39,3 +39,8 @@
 ## 授权提示
 
 已授权，不需要在聊天内提供任何密码、Token 或密钥。日后仅在 GitHub 官网管理此私有仓库以及官方 GitHub App 中的仓库权限。保留全部远端文件和历史。
+
+## 2026-12-26 接管同步更新
+- 用户批准接管修复；Muse 固定提交 4311cdda，独立审查 668846fa，源码修复 1a9a90ee，Windows workflow a1893893，性能采样脚本 0c4528c7，正常追加到 main，不强推；以实际远端 HEAD 为最终编号。
+- 本地目录因 .git 只读及代理不可达，使用 GitHub API 拉取固定源码文本快照；36/36 未改动 app 文件 Git blob 哈希一致。源代码及安全审查材料通过 API 提交，未发本地 git push。用户 WAV 留本地且已被 gitignore 排除。
+- [CI run](https://github.com/wellpan891014-UI/cursorpets/actions/runs/51961277228) 成功，[测试 EXE](https://github.com/wellpan891014-UI/cursorpets/actions/runs/51961277228/artifacts/17917722203) 已上传 Actions；真实桌面验收尚未执行，不发布商品。

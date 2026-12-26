@@ -49,3 +49,9 @@
 | T03 | 阻塞 | 本机 Rust/Cargo/MSVC 工具链未发现，现有网络代理访问失败；尝试隔离 CI |
 | T04 | 未验证 | 窗口实际跟随、动画、穿透、性能、Windows 10/11、AMD、双屏混合 DPI |
 | T05 | 待审 | 素材加工路径、依赖许可/漏洞和原创角色来源 |
+
+## Windows CI 验收更新
+- T02：Windows 自动化回归执行 95 项全部通过、1 ignored；多屏和桌面效果仍未验收。
+- T03：CI Windows Server 2025 Release 构建及产物上传成功；本机工具链仍缺失，无需为本轮增加 SDK。
+- T04：阻塞于用户手动将新版 ZIP 放入 validation，旧版 v0.15 需固定构建证据；前后对比未验证。
+- 产物：[Windows 测试 EXE ZIP](https://github.com/wellpan891014-UI/cursorpets/actions/runs/51961277228/artifacts/17917722203)；详细见 [Windows CI 验证报告](research/WINDOWS_CI_VALIDATION_2026-12-26.md)。
