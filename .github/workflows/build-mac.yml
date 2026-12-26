@@ -35,7 +35,7 @@ jobs:
           path: CursorPets-Mac.zip
       - name: Smoke test launch
         run: |
-          open ../CursorPetsMac.app || true
+          open ./CursorPetsMac.app || true
           sleep 8
           pgrep -fl CursorPets || (echo "NOT RUNNING"; exit 1)
           pkill -f CursorPets || true
