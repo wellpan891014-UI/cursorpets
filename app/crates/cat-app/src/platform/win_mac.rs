@@ -42,7 +42,7 @@ fn spawn_update_check() {
         if let Ok(out) = out {
             let tag = String::from_utf8_lossy(&out.stdout).trim().trim_start_matches('v').to_string();
             let newer = tag.split('.').filter_map(|s| s.parse::<u32>().ok()).collect::<Vec<_>>()
-                > vec![1, 0, 0];
+                > vec![1, 0, 1];
             if newer && !tag.is_empty() {
                 *UPDATE_VERSION.lock().unwrap() = Some(tag);
             }
@@ -204,6 +204,10 @@ impl WinMacApp {
                         MouseButton::Right => self.sound.play(Sfx::TapRight),
                         _ => self.sound.play(Sfx::TapLeft),
                     }
+                    // Windows detects middle double-click via GetAsyncKeyState
+                    // polling below; handling it here too counts one physical
+                    // click twice and turns a single click into a feed.
+                    #[cfg(not(target_os = "windows"))]
                     if button == MouseButton::Middle {
                         let now = Instant::now();
                         if self.last_middle.is_some_and(|t| now.duration_since(t).as_millis() < 400) {
@@ -1106,7 +1110,7 @@ $ErrorActionPreference='SilentlyContinue'
 $rel = Invoke-RestMethod -Uri 'https://api.github.com/repos/wellpan891014-UI/cursorpets/releases/latest' -Headers @{'User-Agent'='CursorPets'}
 if (-not $rel) { [System.Windows.Forms.MessageBox]::Show('检查更新失败，请检查网络。','CursorPets'); exit }
 $latest = $rel.tag_name.TrimStart('v')
-$current = '1.0.0'
+$current = '1.0.1'
 if ([version]$latest -le [version]$current) {
   Add-Type -AssemblyName System.Windows.Forms
   [System.Windows.Forms.MessageBox]::Show('已经是最新版本 v'+$current,'CursorPets'); exit
