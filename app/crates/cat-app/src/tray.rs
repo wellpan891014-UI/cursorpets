@@ -9,6 +9,7 @@ use tray_icon::{
 /// 来自系统托盘菜单的控制指令
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum TrayCommand {
+    OpenSettings,
     ToggleCat,
     SetDotMode(DotMode),
     SetCoat(CatCoat),
@@ -71,6 +72,7 @@ impl ScaleChoices {
 // Keep the native handles through language changes. Labels can be translated
 // without detaching the menu or invalidating events queued under an old ID.
 struct TrayItems {
+    open_settings: MenuItem,
     toggle_cat: MenuItem,
     loading: MenuItem,
     meow: MenuItem,
@@ -103,6 +105,7 @@ impl TrayItems {
         }
         let item = || MenuItem::new("", true, None);
         Self {
+            open_settings: item(),
             toggle_cat: item(),
             loading: item(),
             meow: item(),
@@ -121,6 +124,11 @@ impl TrayItems {
     }
 
     fn relabel(&self, language: Language, locale: Locale) {
+        self.open_settings.set_text(locale.text(
+            "设置工作台",
+            "設定",
+            "Settings",
+        ));
         self.toggle_cat.set_text(locale.text(
             "显示 / 隐藏猫咪",
             "猫を表示／非表示",
@@ -165,7 +173,9 @@ impl TrayItems {
     }
 
     fn command(&self, id: &MenuId) -> Option<TrayCommand> {
-        if id == self.toggle_cat.id() {
+        if id == self.open_settings.id() {
+            Some(TrayCommand::OpenSettings)
+        } else if id == self.toggle_cat.id() {
             Some(TrayCommand::ToggleCat)
         } else if id == self.loading.id() {
             Some(TrayCommand::Preview(GlobalInput::Loading(true)))
@@ -236,6 +246,7 @@ impl TrayController {
         controller.tray = match build_cat_tray_icon(initial_coat).and_then(|icon| {
             TrayIconBuilder::new()
                 .with_menu(Box::new(menu))
+                .with_menu_on_left_click(false)
                 .with_tooltip(tooltip(locale))
                 .with_icon(icon)
                 .build()
@@ -267,39 +278,9 @@ impl TrayController {
 
     fn build_menu(&self) -> Menu {
         let menu = Menu::new();
-        let _ = menu.append(&self.items.toggle_cat);
-        for (_, item) in &self.items.coats {
-            let _ = self.skin_sub.append(item);
-        }
-        for (_, item) in &self.items.scales.0 {
-            let _ = self.scale_sub.append(item);
-        }
-        let _ = self.preview.append(&self.items.loading);
-        let _ = self.preview.append(&self.items.meow);
-        let _ = self.preview.append(&self.items.feed);
-        for (_, item) in &self.items.dots {
-            let _ = self.dot_sub.append(item);
-        }
-        let _ = self.sound_sub.append(&self.items.sound_toggle);
-        for (_, item) in &self.items.volumes {
-            let _ = self.sound_sub.append(item);
-        }
-        for (_, item) in &self.items.languages {
-            let _ = self.language_sub.append(item);
-        }
-        let _ = menu.append_items(&[
-            &self.skin_sub,
-            &self.scale_sub,
-            &self.preview,
-            &self.dot_sub,
-            &self.items.companion_toggle,
-            &self.sound_sub,
-            &self.language_sub,
-            &self.items.update,
-            &self.items.reload,
-            &PredefinedMenuItem::separator(),
-            &self.items.quit,
-        ]);
+        let _ = menu.append(&self.items.open_settings);
+        let _ = menu.append(&PredefinedMenuItem::separator());
+        let _ = menu.append(&self.items.quit);
         menu
     }
 
@@ -349,10 +330,21 @@ impl TrayController {
     }
 
     pub fn poll_commands(&self) -> Vec<TrayCommand> {
-        MenuEvent::receiver()
+        let mut cmds: Vec<TrayCommand> = MenuEvent::receiver()
             .try_iter()
             .filter_map(|event| self.items.command(&event.id))
-            .collect()
+            .collect();
+        for event in tray_icon::TrayIconEvent::receiver().try_iter() {
+            if let tray_icon::TrayIconEvent::Click {
+                button: tray_icon::MouseButton::Left,
+                button_state: tray_icon::MouseButtonState::Up,
+                ..
+            } = event
+            {
+                cmds.push(TrayCommand::OpenSettings);
+            }
+        }
+        cmds
     }
 }
 

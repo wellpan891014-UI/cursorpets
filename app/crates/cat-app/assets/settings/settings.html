@@ -1,0 +1,100 @@
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>CursorPets 设置</title>
+<style>
+*{box-sizing:border-box;font-family:"Microsoft YaHei",system-ui,sans-serif}
+body{margin:0;background:#f3f1ea;color:#26241f}
+.wrap{max-width:860px;margin:0 auto;padding:22px 22px 30px}
+header{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.logo{width:50px;height:50px;border-radius:18px;background:#1c1b18;display:grid;place-items:center}
+.logo img{width:42px;height:42px;object-fit:contain}
+h1{font-size:22px;margin:0} .sub{color:#8a8578;margin-top:4px;font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:#fff;border:1px solid #e7e2d6;border-radius:16px;padding:16px 18px;box-shadow:0 6px 24px rgba(60,50,20,.06)}
+.card h2{font-size:15px;margin:0 0 8px}
+.preview{grid-row:span 2;background:linear-gradient(160deg,#fdf6e3,#f6e8ee);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.preview img{width:180px;height:180px;object-fit:contain}
+.preview .name{font-size:20px;font-weight:700;margin-top:6px}
+.preview .desc{color:#8a8578;font-size:13px;margin:6px 0 18px}
+.btn{background:#1c1b18;color:#fff;border:0;border-radius:999px;padding:10px 22px;font-size:14px;cursor:pointer}
+.btn.light{background:#fff;color:#26241f;border:1px solid #ddd6c6}
+.row{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid #f0ebdf}
+.row:last-child{border:0}
+.row .t{font-size:15px}.row .d{font-size:12px;color:#9a9587;margin-top:2px}
+.sw{width:48px;height:28px;border-radius:999px;background:#d8d2c2;position:relative;cursor:pointer;flex:none}
+.sw.on{background:#8ac926}
+.sw:after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.sw.on:after{left:23px}
+input[type=range]{width:150px;accent-color:#8ac926}
+.coats{display:flex;gap:10px}
+.coat{width:44px;height:44px;border-radius:50%;border:3px solid transparent;cursor:pointer}
+.coat.sel{border-color:#8ac926}
+.breed{cursor:pointer;border:3px solid transparent;border-radius:16px;padding:6px}.breed.sel{border-color:#8ac926;background:#f4f9e8}.keys{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13px;color:#6d685b}
+kbd{background:#f3f1ea;border:1px solid #ddd6c6;border-bottom-width:2px;border-radius:6px;padding:2px 8px;font-family:inherit;color:#26241f}
+footer{margin-top:14px;display:flex;gap:12px;align-items:center;color:#9a9587;font-size:13px}
+</style></head><body><div class="wrap">
+<header><div class="logo"><img src="/img/idle_08.png"></div>
+<div><h1>CursorPets · 煤球</h1><div class="sub">桌面宠物设置 · v1.3.0 · 修改即时生效并自动保存</div></div></header>
+<div class="grid">
+<div class="card preview"><img id="previewImg" src="/img/idle_08.png"><div class="name">煤球</div>
+<div class="desc">绿环眼 · 白爪尖 · 爱吃小鱼干</div>
+<button class="btn" id="feedBtn">喂小鱼干</button>
+<div style="margin-top:16px;width:80%"><div style="font-size:13px;color:#8a8578;margin-bottom:6px">大小</div><input type="range" id="scale" min="50" max="200" value="100" style="width:100%"></div></div>
+
+<div class="card"><h2>陪伴</h2>
+<div class="row"><div><div class="t">显示煤球</div><div class="d">Alt+C 一键开关</div></div><div class="sw on" data-key="show"></div></div>
+<div class="row"><div><div class="t">陪跑模式</div><div class="d">离光标远一点，不挡点击</div></div><div class="sw" data-key="companion"></div></div>
+<div class="row"><div><div class="t">打字时隐藏</div><div class="d">打字不挡文字，停下回来</div></div><div class="sw on" data-key="typing_hide"></div></div>
+<div class="row"><div><div class="t">全屏时隐藏</div><div class="d">看视频、放映时自动躲开</div></div><div class="sw on" data-key="fullscreen_hide"></div></div>
+<div class="row"><div><div class="t">红点模式</div><div class="d">鼠标位置显示红点标记</div></div><div class="sw" data-key="dot"></div></div>
+</div>
+
+<div class="card"><h2>声音</h2>
+<div class="row"><div><div class="t">音效</div><div class="d">喵叫、呼噜、拍爪声</div></div><div class="sw on" data-key="sound"></div></div>
+<div class="row"><div><div class="t">音量</div></div><input type="range" id="volume" min="0" max="100" value="60"></div>
+<div class="row"><div><div class="t">音量键喵叫</div><div class="d">按音量键煤球回应你</div></div><div class="sw on" data-key="volume_meow"></div></div>
+</div>
+
+
+<div class="card" style="grid-column:1/-1"><h2>选你的猫 · 点一下就换</h2>
+<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px;text-align:center;font-size:13px">
+<div class="breed sel" data-coat="black"><img src="/img/coat_black.png" style="width:100%;aspect-ratio:1;object-fit:contain;background:#faf7ef;border-radius:14px"><div style="margin-top:6px">煤球 · 黑猫</div></div>
+<div class="breed" data-coat="orange"><img src="/img/coat_orange.png" style="width:100%;aspect-ratio:1;object-fit:contain;background:#faf7ef;border-radius:14px"><div style="margin-top:6px">橘猫</div></div>
+<div class="breed" data-coat="tuxedo"><img src="/img/coat_tuxedo.png" style="width:100%;aspect-ratio:1;object-fit:contain;background:#faf7ef;border-radius:14px"><div style="margin-top:6px">奶牛猫</div></div>
+<div class="breed" data-coat="calico"><img src="/img/coat_calico.png" style="width:100%;aspect-ratio:1;object-fit:contain;background:#faf7ef;border-radius:14px"><div style="margin-top:6px">三花</div></div>
+<div class="breed" data-coat="siamese"><img src="/img/coat_siamese.png" style="width:100%;aspect-ratio:1;object-fit:contain;background:#faf7ef;border-radius:14px"><div style="margin-top:6px">暹罗</div></div>
+<div class="breed" data-coat="white"><img src="/img/coat_white.png" style="width:100%;aspect-ratio:1;object-fit:contain;background:#faf7ef;border-radius:14px"><div style="margin-top:6px">白猫</div></div>
+<div class="breed" data-coat="mainecoon"><img src="/img/coat_mainecoon.png" style="width:100%;aspect-ratio:1;object-fit:contain;background:#faf7ef;border-radius:14px"><div style="margin-top:6px">缅因</div></div>
+</div></div>
+<div class="card" style="grid-column:1/-1"><h2>特效场景 · 点一下煤球表演给你看</h2>
+<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:8px;text-align:center;font-size:13px">
+<div class="breed" data-scene="feed"><img src="/img/anim_feed.gif" style="width:100%;aspect-ratio:1;object-fit:contain;background:#faf7ef;border-radius:14px"><div style="margin-top:6px">喂小鱼干</div><div style="color:#9a9587;font-size:12px">中键双击</div></div>
+<div class="breed" data-scene="pawboth"><img src="/img/anim_paw_both.gif" style="width:100%;aspect-ratio:1;object-fit:contain;background:#faf7ef;border-radius:14px"><div style="margin-top:6px">双爪拍地</div><div style="color:#9a9587;font-size:12px">中键单击</div></div>
+<div class="breed" data-scene="roll"><img src="/img/anim_roll.gif" style="width:100%;aspect-ratio:1;object-fit:contain;background:#faf7ef;border-radius:14px"><div style="margin-top:6px">翻滚</div><div style="color:#9a9587;font-size:12px">滚轮</div></div>
+<div class="breed" data-scene="stretch"><img src="/img/anim_stretch.gif" style="width:100%;aspect-ratio:1;object-fit:contain;background:#faf7ef;border-radius:14px"><div style="margin-top:6px">伸懒腰</div><div style="color:#9a9587;font-size:12px">电量低</div></div>
+<div class="breed" data-scene="sleep"><img src="/img/anim_sleep.gif" style="width:100%;aspect-ratio:1;object-fit:contain;background:#faf7ef;border-radius:14px"><div style="margin-top:6px">睡觉</div><div style="color:#9a9587;font-size:12px">闲置一会儿</div></div>
+<div class="breed" data-scene="purr"><img src="/img/anim_idle.gif" style="width:100%;aspect-ratio:1;object-fit:contain;background:#faf7ef;border-radius:14px"><div style="margin-top:6px">呼噜转圈</div><div style="color:#9a9587;font-size:12px">来回晃鼠标</div></div>
+</div></div>
+</div>
+<footer><button class="btn light" id="updateBtn">检查更新</button><span>当前版本 v1.3.0 · 有新版托盘会提醒</span></footer>
+</div>
+<script>
+const set=(k,v)=>fetch('/set?k='+k+'&v='+encodeURIComponent(v));
+document.querySelectorAll('.sw').forEach(el=>el.onclick=()=>{el.classList.toggle('on');set(el.dataset.key,el.dataset.key==='dot'?(el.classList.contains('on')?'on':'off'):(el.classList.contains('on')?1:0))});
+const vol=document.getElementById('volume'),scale=document.getElementById('scale');
+vol.oninput=()=>set('volume',vol.value);
+scale.oninput=()=>set('scale',scale.value);
+document.querySelectorAll('[data-coat]').forEach(el=>el.onclick=()=>{
+  document.querySelectorAll('[data-coat]').forEach(x=>x.classList.remove('sel'));
+  el.classList.add('sel');set('coat',el.dataset.coat);
+  document.getElementById('previewImg').src='/img/coat_'+el.dataset.coat+'.png';
+});
+document.querySelectorAll('[data-scene]').forEach(el=>el.onclick=()=>set('scene',el.dataset.scene));
+document.getElementById('feedBtn').onclick=()=>set('feed',1);
+document.getElementById('updateBtn').onclick=()=>set('update',1);
+fetch('/state').then(r=>r.json()).then(st=>{
+  document.querySelectorAll('.sw').forEach(el=>el.classList.toggle('on',!!st[el.dataset.key]));
+  vol.value=st.volume; scale.value=st.scale;
+  document.querySelectorAll('[data-coat]').forEach(el=>el.classList.toggle('sel',el.dataset.coat===st.coat));
+  document.getElementById('previewImg').src='/img/coat_'+st.coat+'.png';
+});
+</script>
+</body></html>

@@ -240,6 +240,21 @@ impl CatWorld {
                 self.reset_idle();
                 self.start(Sit);
             }
+            GlobalInput::Sleep => {
+                self.reset_idle();
+                self.paws.queue.clear();
+                self.start(CatAction::Sleep);
+            }
+            GlobalInput::Purr => {
+                self.reset_idle();
+                self.paws.queue.clear();
+                self.purr_radius = (80. * self.params.scale()).max(1.);
+                self.start(CatAction::Purr360);
+            }
+            GlobalInput::Stretch => {
+                self.reset_idle();
+                self.start(CatAction::Stretch);
+            }
             GlobalInput::Feed => {
                 self.reset_idle();
                 self.paws.queue.clear();

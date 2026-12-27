@@ -1,4 +1,4 @@
-use cat_core::{CatAction, CatWorld, PhysicsParams, RenderState};
+use cat_core::{CatAction, CatCoat, CatWorld, PhysicsParams, RenderState};
 use cat_render::rig::{ProceduralCatRig, RIG_TEX_SIZE};
 use std::f32::consts::{FRAC_PI_2, PI, TAU};
 use std::io::Write;
@@ -31,6 +31,11 @@ fn dump_preview_frames() {
             let mut f = std::fs::File::create(format!("{dir}/{name}_{i:02}.raw")).unwrap();
             f.write_all(&px).unwrap();
         }
+    }
+    for (name, coat) in [("black",CatCoat::Black),("orange",CatCoat::Orange),("tuxedo",CatCoat::Tuxedo),("calico",CatCoat::Calico),("siamese",CatCoat::Siamese),("white",CatCoat::White),("mainecoon",CatCoat::MaineCoon)] {
+        let s = RenderState { action: CatAction::Idle, yaw: 0.35*PI, action_progress: 0.5, anim_time: 1.0, total_time: 1.0, coat, ..CatWorld::new(PhysicsParams::default()).snapshot() };
+        let px = rig.render_frame(&s).to_vec();
+        std::fs::write(format!("{dir}/coat_{name}.raw"), &px).unwrap();
     }
     std::fs::write(format!("{dir}/size.txt"), RIG_TEX_SIZE.to_string()).unwrap();
 }

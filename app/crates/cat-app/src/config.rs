@@ -49,6 +49,15 @@ pub struct DisplayConfig {
     pub show_dot: Option<bool>,
     #[serde(default = "default_fps")]
     pub fps_limit: u32,
+    /// 打字时隐藏猫（Windows）
+    #[serde(default = "default_true")]
+    pub typing_hide: bool,
+    /// 全屏应用时隐藏猫（Windows）
+    #[serde(default = "default_true")]
+    pub fullscreen_hide: bool,
+    /// 音量键触发喵叫（Windows）
+    #[serde(default = "default_true")]
+    pub volume_meow: bool,
 }
 
 impl Default for DisplayConfig {
@@ -58,6 +67,9 @@ impl Default for DisplayConfig {
             show_cat: true,
             show_dot: None,
             fps_limit: 60,
+            typing_hide: true,
+            fullscreen_hide: true,
+            volume_meow: true,
         }
     }
 }
@@ -151,10 +163,10 @@ const fn default_dot_stroke() -> f32 {
     1.0
 }
 const fn default_dot_fill() -> [f32; 4] {
-    [1.0, 1.0, 1.0, 1.0]
+    [0.92, 0.16, 0.16, 1.0]
 }
 const fn default_dot_stroke_rgba() -> [f32; 4] {
-    [0.0, 0.0, 0.0, 1.0]
+    [1.0, 1.0, 1.0, 1.0]
 }
 fn default_preset() -> String {
     "black".to_string()
@@ -259,6 +271,43 @@ impl AppConfig {
         Self::persist(path, "sound", "volume", &format!("{:?}", self.sound.volume));
     }
 
+    pub fn set_show_cat(&mut self, show: bool, path: &mut Option<PathBuf>) {
+        self.display.show_cat = show;
+        Self::persist(path, "display", "show_cat", &show.to_string());
+    }
+
+    pub fn set_typing_hide(&mut self, on: bool, path: &mut Option<PathBuf>) {
+        self.display.typing_hide = on;
+        Self::persist(path, "display", "typing_hide", &on.to_string());
+    }
+
+    pub fn set_fullscreen_hide(&mut self, on: bool, path: &mut Option<PathBuf>) {
+        self.display.fullscreen_hide = on;
+        Self::persist(path, "display", "fullscreen_hide", &on.to_string());
+    }
+
+    pub fn set_volume_meow(&mut self, on: bool, path: &mut Option<PathBuf>) {
+        self.display.volume_meow = on;
+        Self::persist(path, "display", "volume_meow", &on.to_string());
+    }
+
+    pub fn set_coat_preset(&mut self, preset: &str, path: &mut Option<PathBuf>) {
+        self.skin.preset = preset.to_string();
+        let value = toml_edit::value(preset).to_string();
+        Self::persist(path, "skin", "preset", &value);
+    }
+
+    pub fn set_dot_mode(&mut self, mode: DotMode, path: &mut Option<PathBuf>) {
+        self.dot.mode = mode;
+        let name = match mode {
+            DotMode::Off => "off",
+            DotMode::Smart => "smart",
+            DotMode::Always => "always",
+        };
+        let value = toml_edit::value(name).to_string();
+        Self::persist(path, "dot", "mode", &value);
+    }
+
     pub fn set_language(&mut self, language: Language, path: &mut Option<PathBuf>) {
         self.display.language = language;
         set_locale(language.resolve());
@@ -324,8 +373,17 @@ impl AppConfig {
         DotStyle {
             radius: self.dot.radius.clamp(1.0, 32.0),
             stroke_width: self.dot.stroke_width.clamp(0.0, 8.0),
-            fill_rgba: self.dot.fill_rgba,
-            stroke_rgba: self.dot.stroke_rgba,
+            // Old default was a white dot; migrate it to the red dot.
+            fill_rgba: if self.dot.fill_rgba == [1.0, 1.0, 1.0, 1.0] {
+                default_dot_fill()
+            } else {
+                self.dot.fill_rgba
+            },
+            stroke_rgba: if self.dot.stroke_rgba == [0.0, 0.0, 0.0, 1.0] {
+                default_dot_stroke_rgba()
+            } else {
+                self.dot.stroke_rgba
+            },
         }
     }
 

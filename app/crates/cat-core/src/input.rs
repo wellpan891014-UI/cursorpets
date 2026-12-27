@@ -25,4 +25,10 @@ pub enum GlobalInput {
     Meow,
     /// 喂小鱼干
     Feed,
+    /// 预览一次伸懒腰（低电量哈欠）
+    Stretch,
+    /// 预览一次睡觉
+    Sleep,
+    /// 预览一次呼噜转圈
+    Purr,
 }

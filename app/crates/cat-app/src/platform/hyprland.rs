@@ -751,6 +751,7 @@ pub fn run(mut config: AppConfig, mut config_path: Option<PathBuf>) -> Result<()
         // 处理托盘菜单事件
         for cmd in tray.poll_commands() {
             match cmd {
+                TrayCommand::OpenSettings => {}
                 TrayCommand::ToggleCat => world.show_cat = !world.show_cat,
                 TrayCommand::Preview(input) => world.push_input(input),
                 TrayCommand::SetLanguage(language) => {
@@ -764,6 +765,7 @@ pub fn run(mut config: AppConfig, mut config_path: Option<PathBuf>) -> Result<()
                 }
                 TrayCommand::SetDotMode(mode) => {
                     world.dot_mode = mode;
+                    config.set_dot_mode(mode, &mut config_path);
                     tray.set_active_dot_mode(mode);
                     info!(
                         ?mode,
@@ -805,6 +807,18 @@ pub fn run(mut config: AppConfig, mut config_path: Option<PathBuf>) -> Result<()
                     tray.set_active_dot_mode(world.dot_mode);
                     tray.set_active_language(config.display.language, world.params.cat_scale);
                 }
+                TrayCommand::SetSound(enabled) => {
+                    config.set_sound(enabled, &mut config_path);
+                }
+                TrayCommand::SetVolume(volume) => {
+                    config.set_volume(volume, &mut config_path);
+                }
+                TrayCommand::SetCompanion(companion) => {
+                    config.set_companion(companion, &mut config_path);
+                    world.params.anchor_offset =
+                        if companion { (90.0, 60.0) } else { (0.0, 0.0) };
+                }
+                TrayCommand::CheckUpdate => {}
                 TrayCommand::Quit => app.exit = true,
             }
         }

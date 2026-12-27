@@ -1,8 +1,8 @@
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use cat_core::{CatAction, CatWorld, GlobalInput, MouseButton, tr, tr_format};
+use cat_core::{CatAction, CatWorld, DotMode, GlobalInput, MouseButton, tr, tr_format};
 use cat_render::{CatRenderer, DotStyle, SkinSource};
 use crossbeam_channel::{Receiver, Sender, unbounded};
 use tracing::{info, warn};
@@ -15,6 +15,7 @@ use winit::{
 };
 
 use crate::config::AppConfig;
+use crate::settings::{SettingsCommand, SettingsState};
 use crate::sound::{Sfx, SoundPlayer};
 use crate::tray::{TrayCommand, TrayController};
 
@@ -42,7 +43,7 @@ fn spawn_update_check() {
         if let Ok(out) = out {
             let tag = String::from_utf8_lossy(&out.stdout).trim().trim_start_matches('v').to_string();
             let newer = tag.split('.').filter_map(|s| s.parse::<u32>().ok()).collect::<Vec<_>>()
-                > vec![1, 1, 0];
+                > vec![1, 3, 0];
             if newer && !tag.is_empty() {
                 *UPDATE_VERSION.lock().unwrap() = Some(tag);
             }
@@ -67,8 +68,15 @@ struct WinMacApp {
     typing_hide_until: Option<Instant>,
     vol_was_down: bool,
     altc_was_down: bool,
+    battery_check: Instant,
+    was_charging: Option<bool>,
+    drag_since: Option<Instant>,
+    last_drag_paw: Option<Instant>,
     input_tx: Sender<GlobalInput>,
     input_rx: Receiver<GlobalInput>,
+    settings_rx: Receiver<SettingsCommand>,
+    settings_state: Arc<Mutex<SettingsState>>,
+    settings_port: Option<u16>,
 
     fatal_error: Option<String>,
     window: Option<Arc<Window>>,
@@ -95,6 +103,20 @@ impl WinMacApp {
         let dot_style = config.to_dot_style();
         let sound = SoundPlayer::new(config.sound.enabled, config.sound.volume);
         spawn_update_check();
+        let settings_state = Arc::new(Mutex::new(SettingsState {
+            show: config.display.show_cat,
+            companion: config.cat.companion,
+            typing_hide: config.display.typing_hide,
+            fullscreen_hide: config.display.fullscreen_hide,
+            sound: config.sound.enabled,
+            volume: (config.sound.volume * 100.0).round() as u32,
+            volume_meow: config.display.volume_meow,
+            scale: (config.cat.scale * 100.0).round() as u32,
+            coat: config.resolved_coat().id().replace('_', ""),
+            dot: config.resolved_dot_mode() == DotMode::Always,
+        }));
+        let (settings_tx, settings_rx) = unbounded();
+        let settings_port = crate::settings::spawn(Arc::clone(&settings_state), settings_tx);
         Self {
             sound,
             last_action: CatAction::Idle,
@@ -108,12 +130,19 @@ impl WinMacApp {
             typing_hide_until: None,
             vol_was_down: false,
             altc_was_down: false,
+            battery_check: Instant::now(),
+            was_charging: None,
+            drag_since: None,
+            last_drag_paw: None,
             config,
             config_path,
             world,
             dot_style,
             input_tx,
             input_rx,
+            settings_rx,
+            settings_state,
+            settings_port,
             fatal_error: None,
             window: None,
             renderer: None,
@@ -199,6 +228,103 @@ impl WinMacApp {
         }
     }
 
+    fn sync_settings_state(&self) {
+        if let Ok(mut st) = self.settings_state.lock() {
+            st.show = self.user_show;
+            st.companion = self.config.cat.companion;
+            st.typing_hide = self.config.display.typing_hide;
+            st.fullscreen_hide = self.config.display.fullscreen_hide;
+            st.sound = self.config.sound.enabled;
+            st.volume = (self.config.sound.volume * 100.0).round() as u32;
+            st.volume_meow = self.config.display.volume_meow;
+            st.scale = (self.config.cat.scale * 100.0).round() as u32;
+            st.coat = self.world.coat.id().replace('_', "");
+            st.dot = self.world.dot_mode == DotMode::Always;
+        }
+    }
+
+    fn apply_settings_command(&mut self, key: &str, value: &str) {
+        let on = value == "1" || value.eq_ignore_ascii_case("true");
+        match key {
+            "show" => {
+                self.user_show = on;
+                self.config.set_show_cat(on, &mut self.config_path);
+            }
+            "companion" => {
+                self.config.set_companion(on, &mut self.config_path);
+                self.world.params.anchor_offset = if on { (90.0, 60.0) } else { (0.0, 0.0) };
+            }
+            "typing_hide" => self.config.set_typing_hide(on, &mut self.config_path),
+            "fullscreen_hide" => self.config.set_fullscreen_hide(on, &mut self.config_path),
+            "volume_meow" => self.config.set_volume_meow(on, &mut self.config_path),
+            "sound" => {
+                self.sound.enabled = on;
+                self.config.set_sound(on, &mut self.config_path);
+                if on {
+                    self.sound.play(Sfx::Meow);
+                }
+            }
+            "volume" => {
+                if let Ok(v) = value.parse::<f32>() {
+                    let volume = (v / 100.0).clamp(0.0, 1.0);
+                    self.sound.volume = volume;
+                    self.config.set_volume(volume, &mut self.config_path);
+                }
+            }
+            "scale" => {
+                if let Ok(v) = value.parse::<f32>() {
+                    let active =
+                        self.config.set_scale(v / 100.0, &mut self.config_path);
+                    self.world.set_scale(active);
+                    if let Some(tray) = self.tray.as_ref() {
+                        tray.set_active_scale(active);
+                    }
+                }
+            }
+            "coat" => {
+                let coat = cat_core::CatCoat::from_name(value);
+                self.world.coat = coat;
+                self.config.set_coat_preset(coat.id(), &mut self.config_path);
+                if let Some(renderer) = self.renderer.as_mut() {
+                    renderer.reload_skin(SkinSource::ProceduralVector);
+                }
+                if let Some(tray) = self.tray.as_ref() {
+                    tray.set_active_coat(coat);
+                }
+            }
+            "dot" => {
+                let mode = if on || value == "on" {
+                    DotMode::Always
+                } else {
+                    DotMode::Off
+                };
+                self.world.dot_mode = mode;
+                self.config.set_dot_mode(mode, &mut self.config_path);
+                if let Some(tray) = self.tray.as_ref() {
+                    tray.set_active_dot_mode(mode);
+                }
+            }
+            "feed" => self.world.push_input(GlobalInput::Feed),
+            "scene" => match value {
+                "feed" => self.world.push_input(GlobalInput::Feed),
+                "pawboth" => self
+                    .world
+                    .push_input(GlobalInput::MouseDown(MouseButton::Middle)),
+                "roll" => self.world.push_input(GlobalInput::Scroll {
+                    delta_x: 0.0,
+                    delta_y: -120.0,
+                }),
+                "stretch" => self.world.push_input(GlobalInput::Stretch),
+                "sleep" => self.world.push_input(GlobalInput::Sleep),
+                "purr" => self.world.push_input(GlobalInput::Purr),
+                _ => {}
+            },
+            "update" => check_update(),
+            _ => {}
+        }
+        self.sync_settings_state();
+    }
+
     fn poll_platform_input(&mut self) {
         // Deliver the event's own position before its button state, even
         // when a click and the crossing land in the same redraw interval.
@@ -258,7 +384,7 @@ impl WinMacApp {
                 windows_sys::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState(0xAF) < 0
                     || windows_sys::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState(0xAE) < 0
             };
-            if vol && !self.vol_was_down {
+            if vol && !self.vol_was_down && self.config.display.volume_meow {
                 self.world.push_input(GlobalInput::Meow);
             }
             self.vol_was_down = vol;
@@ -275,7 +401,7 @@ impl WinMacApp {
             let typing = (0x41..=0x5A).chain([0x20, 0x08]).any(|k| unsafe {
                 windows_sys::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState(k) < 0
             });
-            if typing {
+            if typing && self.config.display.typing_hide {
                 self.typing_hide_until =
                     Some(Instant::now() + std::time::Duration::from_millis(1500));
             }
@@ -298,7 +424,59 @@ impl WinMacApp {
                     && rect.right >= GetSystemMetrics(SM_CXSCREEN)
                     && rect.bottom >= GetSystemMetrics(SM_CYSCREEN)
             };
-            self.world.show_cat = self.user_show && !typing_hidden && !fullscreen;
+            self.world.show_cat = self.user_show
+                && !(self.config.display.typing_hide && typing_hidden)
+                && !(self.config.display.fullscreen_hide && fullscreen);
+            // Drag hold: left button held while moving, cat clings with both paws.
+            let left = unsafe {
+                windows_sys::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState(0x01) < 0
+            };
+            if left {
+                if self.drag_since.is_none() {
+                    self.drag_since = Some(Instant::now());
+                }
+                if self.drag_since.is_some_and(|t| t.elapsed().as_millis() > 350)
+                    && self.last_drag_paw.is_none_or(|t| t.elapsed().as_millis() > 600)
+                {
+                    self.world.push_input(GlobalInput::MouseDown(MouseButton::Middle));
+                    self.last_drag_paw = Some(Instant::now());
+                }
+            } else {
+                self.drag_since = None;
+            }
+            // Battery moods, checked every 30s.
+            if self.battery_check.elapsed().as_secs() >= 30 {
+                self.battery_check = Instant::now();
+                #[repr(C)]
+                struct PowerStatus {
+                    ac: u8,
+                    battery_flag: u8,
+                    battery_percent: u8,
+                    system_status: u8,
+                    battery_life_time: u32,
+                    battery_full_life_time: u32,
+                }
+                unsafe extern "system" {
+                    fn GetSystemPowerStatus(status: *mut PowerStatus) -> i32;
+                }
+                let mut st = PowerStatus {
+                    ac: 255,
+                    battery_flag: 255,
+                    battery_percent: 255,
+                    system_status: 0,
+                    battery_life_time: 0,
+                    battery_full_life_time: 0,
+                };
+                if unsafe { GetSystemPowerStatus(&mut st) } != 0 && st.ac != 255 {
+                    let charging = st.ac == 1;
+                    if self.was_charging == Some(false) && charging {
+                        self.world.push_input(GlobalInput::Meow);
+                    } else if !charging && st.battery_percent <= 20 {
+                        self.world.push_input(GlobalInput::Stretch);
+                    }
+                    self.was_charging = Some(charging);
+                }
+            }
         }
         #[cfg(target_os = "windows")]
         let pos = windows_native::query_cursor_physical();
@@ -539,6 +717,11 @@ impl ApplicationHandler for WinMacApp {
                     .unwrap_or_default();
                 for cmd in cmds {
                     match cmd {
+                        TrayCommand::OpenSettings => {
+                            if let Some(port) = self.settings_port {
+                                crate::settings::open_browser(port);
+                            }
+                        }
                         TrayCommand::ToggleCat => self.user_show = !self.user_show,
                         TrayCommand::SetSound(enabled) => {
                             self.sound.enabled = enabled;
@@ -572,6 +755,7 @@ impl ApplicationHandler for WinMacApp {
                         }
                         TrayCommand::SetDotMode(mode) => {
                             self.world.dot_mode = mode;
+                            self.config.set_dot_mode(mode, &mut self.config_path);
                             if let Some(tray) = self.tray.as_ref() {
                                 tray.set_active_dot_mode(mode);
                             }
@@ -611,6 +795,10 @@ impl ApplicationHandler for WinMacApp {
                     }
                 }
 
+                while let Ok((key, value)) = self.settings_rx.try_recv() {
+                    self.apply_settings_command(&key, &value);
+                }
+
                 let now = Instant::now();
                 let dt = (now - self.last_tick).as_secs_f32();
                 self.last_tick = now;
@@ -627,7 +815,7 @@ impl ApplicationHandler for WinMacApp {
                 if snap.action != self.last_action {
                     match snap.action {
                         CatAction::SpinFall => self.sound.play(Sfx::Fall),
-                        CatAction::Meow | CatAction::Stretch => self.sound.play(Sfx::Meow),
+                        CatAction::Meow => self.sound.play(Sfx::Meow),
                         CatAction::Purr360 => self.sound.play(Sfx::Purr),
                         CatAction::Feed => { self.sound.play(Sfx::Meow); self.sound.play(Sfx::Purr); }
                         CatAction::Roll => self.sound.play(Sfx::Roll),
@@ -1164,7 +1352,7 @@ $ErrorActionPreference='SilentlyContinue'
 $rel = Invoke-RestMethod -Uri 'https://api.github.com/repos/wellpan891014-UI/cursorpets/releases/latest' -Headers @{'User-Agent'='CursorPets'}
 if (-not $rel) { [System.Windows.Forms.MessageBox]::Show('检查更新失败，请检查网络。','CursorPets'); exit }
 $latest = $rel.tag_name.TrimStart('v')
-$current = '1.1.0'
+$current = '1.3.0'
 if ([version]$latest -le [version]$current) {
   Add-Type -AssemblyName System.Windows.Forms
   [System.Windows.Forms.MessageBox]::Show('已经是最新版本 v'+$current,'CursorPets'); exit
