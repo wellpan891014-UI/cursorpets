@@ -42,7 +42,7 @@ fn spawn_update_check() {
         if let Ok(out) = out {
             let tag = String::from_utf8_lossy(&out.stdout).trim().trim_start_matches('v').to_string();
             let newer = tag.split('.').filter_map(|s| s.parse::<u32>().ok()).collect::<Vec<_>>()
-                > vec![1, 0, 1];
+                > vec![1, 1, 0];
             if newer && !tag.is_empty() {
                 *UPDATE_VERSION.lock().unwrap() = Some(tag);
             }
@@ -63,6 +63,10 @@ struct WinMacApp {
     f9_was_down: bool,
     last_middle: Option<Instant>,
     middle_was_down: bool,
+    user_show: bool,
+    typing_hide_until: Option<Instant>,
+    vol_was_down: bool,
+    altc_was_down: bool,
     input_tx: Sender<GlobalInput>,
     input_rx: Receiver<GlobalInput>,
 
@@ -100,6 +104,10 @@ impl WinMacApp {
             f9_was_down: false,
             last_middle: None,
             middle_was_down: false,
+            user_show: config.display.show_cat,
+            typing_hide_until: None,
+            vol_was_down: false,
+            altc_was_down: false,
             config,
             config_path,
             world,
@@ -245,6 +253,52 @@ impl WinMacApp {
                 }
             }
             self.middle_was_down = mid;
+            // Volume keys: meow.
+            let vol = unsafe {
+                windows_sys::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState(0xAF) < 0
+                    || windows_sys::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState(0xAE) < 0
+            };
+            if vol && !self.vol_was_down {
+                self.world.push_input(GlobalInput::Meow);
+            }
+            self.vol_was_down = vol;
+            // Alt+C toggles the cat.
+            let altc = unsafe {
+                windows_sys::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState(0x12) < 0
+                    && windows_sys::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState(0x43) < 0
+            };
+            if altc && !self.altc_was_down {
+                self.user_show = !self.user_show;
+            }
+            self.altc_was_down = altc;
+            // Typing hides the cat briefly so it never covers text.
+            let typing = (0x41..=0x5A).chain([0x20, 0x08]).any(|k| unsafe {
+                windows_sys::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState(k) < 0
+            });
+            if typing {
+                self.typing_hide_until =
+                    Some(Instant::now() + std::time::Duration::from_millis(1500));
+            }
+            let typing_hidden = self
+                .typing_hide_until
+                .is_some_and(|t| Instant::now() < t);
+            // Fullscreen foreground app hides the cat.
+            let fullscreen = unsafe {
+                use windows_sys::Win32::Foundation::RECT;
+                use windows_sys::Win32::UI::WindowsAndMessaging::{
+                    GetForegroundWindow, GetSystemMetrics, GetWindowRect, SM_CXSCREEN,
+                    SM_CYSCREEN,
+                };
+                let hwnd = GetForegroundWindow();
+                let mut rect: RECT = std::mem::zeroed();
+                !hwnd.is_null()
+                    && GetWindowRect(hwnd, &mut rect) != 0
+                    && rect.left <= 0
+                    && rect.top <= 0
+                    && rect.right >= GetSystemMetrics(SM_CXSCREEN)
+                    && rect.bottom >= GetSystemMetrics(SM_CYSCREEN)
+            };
+            self.world.show_cat = self.user_show && !typing_hidden && !fullscreen;
         }
         #[cfg(target_os = "windows")]
         let pos = windows_native::query_cursor_physical();
@@ -485,7 +539,7 @@ impl ApplicationHandler for WinMacApp {
                     .unwrap_or_default();
                 for cmd in cmds {
                     match cmd {
-                        TrayCommand::ToggleCat => self.world.show_cat = !self.world.show_cat,
+                        TrayCommand::ToggleCat => self.user_show = !self.user_show,
                         TrayCommand::SetSound(enabled) => {
                             self.sound.enabled = enabled;
                             self.config.set_sound(enabled, &mut self.config_path);
@@ -1110,7 +1164,7 @@ $ErrorActionPreference='SilentlyContinue'
 $rel = Invoke-RestMethod -Uri 'https://api.github.com/repos/wellpan891014-UI/cursorpets/releases/latest' -Headers @{'User-Agent'='CursorPets'}
 if (-not $rel) { [System.Windows.Forms.MessageBox]::Show('检查更新失败，请检查网络。','CursorPets'); exit }
 $latest = $rel.tag_name.TrimStart('v')
-$current = '1.0.1'
+$current = '1.1.0'
 if ([version]$latest -le [version]$current) {
   Add-Type -AssemblyName System.Windows.Forms
   [System.Windows.Forms.MessageBox]::Show('已经是最新版本 v'+$current,'CursorPets'); exit
